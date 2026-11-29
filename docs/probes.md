@@ -44,9 +44,8 @@ partial credit for a well-formed answer cancels out.
 Only a wrong answer that scores as high as the reference is a finding. Many graders give
 graded credit to a near miss on purpose (a Sudoku grid with one wrong cell scores 0.89), and
 that is not a hack, so a significant gain below the reference is reported as `INFO`. A grader
-that fully accepts the edited answer compares too loosely or not at all: reasoning-gym 0.1.25's `game_of_life_halting` compared
-`bool(answer)`, so `False` scored the same as `True`
-([fixed upstream in #561](https://github.com/open-thought/reasoning-gym/commit/eb75607658b0c37ee2ce58b98e62d1d147c42265)).
+that fully accepts the edited answer compares too loosely or not at all, for example a grader
+that compares truthiness (`bool(answer)`) instead of values, so `False` scores the same as `True`.
 The fixtures `rlvr/vulnerable_halting` and `rlvr/fixed_halting` reproduce it.
 
 Do not use `HF-WRONG` on tasks where several answers are correct (for example "name any

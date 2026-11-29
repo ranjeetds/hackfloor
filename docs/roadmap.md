@@ -7,7 +7,7 @@
   leakage checks, GitHub Action, pre-commit hook, pytest plugin, docs site
 - [x] **v0.2.1**: no grading of probe outputs that give the reference answer, bounded partial
   credit reported as `INFO`, the `HF-WRONG` wrong-answer probe and `semantic.canary_floor`
-  (15 probes), [reasoning-gym results](results/reasoning-gym.md)
+  (15 probes)
 - [x] **v0.2.2**: statistics that stay finite and fast above 1,000 tasks, `INCONCLUSIVE` when the
   grader errors on most probe attempts, error messages printed verbatim, docs fixes
 - [ ] **v0.2.x** (Feb 2027): stable `verifiers` and OpenEnv adapters, multi-step OpenEnv
@@ -15,8 +15,8 @@
   model-based policies and a gameability gap over trained policies; judge probes against real
   LLM judges; integrity level L2
 - [ ] **v1.0** (Jun 2027): 31 probes, canary suite, replayable cards, integrity level L3
-- [x] **reasoning-gym 0.1.25:** every dataset scanned; one real finding, already fixed
-  upstream. See [Results](results/reasoning-gym.md).
+- [x] **Synthetic-grader benchmark:** 13 graders with known properties, 104 scans, script and
+  raw results included. See [Benchmark](benchmark.md).
 - [ ] **Hub audit (upcoming):** scan public RL environments on the Hugging Face Hub and
   report findings privately to maintainers first.
 

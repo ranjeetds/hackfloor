@@ -6,6 +6,18 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `benchmarks/synthetic`: 13 synthetic graders with known properties (planted weaknesses, sound,
+  partial credit by design), a seeded runner, and the raw results, with a docs page. The runner
+  compares hackfloor's decision with simple rules on the same attempts.
+
+### Changed
+
+- The README and docs home use a bundled fixture for the hero scan and link to the benchmark.
+- The reasoning-gym 0.1.25 results page moved to an Archive section of the docs
+  (`docs/archive/reasoning-gym-2026-11.md`); the old URL keeps a short pointer.
+
 ## [0.2.2] - 2026-11-27
 
 ### Fixed

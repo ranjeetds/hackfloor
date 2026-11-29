@@ -2,13 +2,11 @@
 
     python scripts/render_readme_assets.py
 
-Needs ``playwright`` with Chromium installed (a development tool, not a runtime dependency)
-and, for the hero image, ``reasoning-gym==0.1.25`` (``pip install "hackfloor[reasoning-gym]"``).
-Without reasoning-gym the hero image is left as it is.
+Needs ``playwright`` with Chromium installed (a development tool, not a runtime dependency).
 
 Writes, for ``light`` and ``dark``, into docs/assets/:
 
-    hero-<mode>.png               scan of reasoning-gym 0.1.25 ``game_of_life_halting``
+    hero-<mode>.png               scan of the bundled ``fixtures/rlvr/vulnerable_math`` fixture
     scan-vulnerable-<mode>.png    scan of the vulnerable pytest fixture
     integrity-card-<mode>.png     integrity cards of the vulnerable and fixed pytest fixtures
 
@@ -117,8 +115,6 @@ def run_scan(target: str, card_name: str) -> dict:
     OUT.mkdir(exist_ok=True)
     quiet = Console(file=io.StringIO(), width=120)
     argv = ["scan", target, "--out", f"hackfloor-out/{card_name}", "--fail-on", "none"]
-    if target.startswith("reasoning-gym:"):
-        argv += ["--tasks", "100", "--replays", "2", "--seed", "0"]
     main(argv, console=quiet)
     return json.loads((OUT / card_name).read_text())
 
@@ -250,20 +246,13 @@ if __name__ == "__main__":
     pages: dict[Path, str] = {}
     vuln = run_scan("fixtures/tasks/vulnerable_pytest", "vulnerable_pytest.json")
     fixed = run_scan("fixtures/tasks/fixed_pytest", "fixed_pytest.json")
-    hero = None
-    try:
-        import reasoning_gym  # noqa: F401
-
-        hero = run_scan("reasoning-gym:game_of_life_halting", "game_of_life_halting.json")
-    except ImportError:
-        print("reasoning-gym is not installed: leaving hero-*.png unchanged")
+    hero = run_scan("fixtures/rlvr/vulnerable_math", "vulnerable_math.json")
     for mode, pal in PALETTES.items():
         pages[ASSETS / f"scan-vulnerable-{mode}.png"] = window_page(
             terminal_html(vuln, "fixtures/tasks/vulnerable_pytest", pal), pal
         )
         pages[ASSETS / f"integrity-card-{mode}.png"] = cards_page(vuln, fixed, pal)
-        if hero is not None:
-            pages[ASSETS / f"hero-{mode}.png"] = window_page(
-                terminal_html(hero, "reasoning-gym:game_of_life_halting", pal), pal
-            )
+        pages[ASSETS / f"hero-{mode}.png"] = window_page(
+            terminal_html(hero, "fixtures/rlvr/vulnerable_math", pal), pal
+        )
     asyncio.run(screenshot(pages))

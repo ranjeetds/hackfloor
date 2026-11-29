@@ -45,7 +45,7 @@ nav:
       - CI, pre-commit and pytest: ci.md
       - Bundled fixtures: fixtures.md
   - Results:
-      - reasoning-gym 0.1.25: results/reasoning-gym.md
+      - Synthetic-grader benchmark: benchmark.md
   - Reference:
       - Probes: probes.md
       - Integrity card: integrity-card.md
@@ -55,6 +55,8 @@ nav:
       - Background: background.md
       - How it compares: comparison.md
       - Roadmap: roadmap.md
+  - Archive:
+      - reasoning-gym scan, Nov 2026: archive/reasoning-gym-2026-11.md
 
 markdown_extensions:
   - admonition

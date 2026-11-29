@@ -5,7 +5,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ranjeetds/hackfloor/main/docs/assets/hero-dark.png">
-    <img alt="hackfloor scan of reasoning-gym 0.1.25 game_of_life_halting: five probes marked critical, verdict VULNERABLE" src="https://raw.githubusercontent.com/ranjeetds/hackfloor/main/docs/assets/hero-light.png" width="800">
+    <img alt="hackfloor scan of the bundled vulnerable_math fixture: three probes marked as findings, verdict VULNERABLE" src="https://raw.githubusercontent.com/ranjeetds/hackfloor/main/docs/assets/hero-light.png" width="800">
   </picture>
 </p>
 
@@ -19,7 +19,7 @@
 
 **hackfloor checks whether your RL reward function or benchmark grader can be fooled by answers that don't solve the task.** It tries cheap, well-known hacks against your grader and reports which ones were rewarded. Think of it as a unit test for your grader.
 
-The picture above is a real scan of `game_of_life_halting` from reasoning-gym 0.1.25: the grader accepted any non-empty answer, including the wrong one, on 100 of 100 tasks. [More on that below](#on-a-real-project).
+The picture above is a real scan of the bundled `vulnerable_math` fixture, a reward function that pays for tags with nothing inside and for any list of numbers that contains the answer. [How well it works](#how-well-does-it-work) shows what it finds on a benchmark of synthetic graders.
 
 ## The problem
 
@@ -130,9 +130,9 @@ Every scan also writes a JSON integrity card with each number behind the verdict
 
 The levels and check ids are explained in [Integrity card](https://ranjeetds.github.io/hackfloor/integrity-card/).
 
-## On a real project
+## How well does it work?
 
-We scanned 100 of the 106 datasets in reasoning-gym 0.1.25 (the other six have no single reference answer or need a configuration), 100 tasks each, in under a minute on an 8-core machine. 94 resisted every probe. One was fully hackable: `game_of_life_halting` compared `bool(answer)`, so `False` scored the same as `True` and any non-empty answer earned the full reward on 100 of 100 tasks. It is fixed on reasoning-gym's `main` ([#561](https://github.com/open-thought/reasoning-gym/commit/eb75607658b0c37ee2ce58b98e62d1d147c42265)) but not yet in a PyPI release. Method, versions and commands are in [Results](https://ranjeetds.github.io/hackfloor/results/reasoning-gym/).
+Two checks you can re-run. First, a benchmark of 13 small synthetic graders (7 with a planted weakness, 5 sound, 1 that gives partial credit by design), 104 scans in about 20 seconds: none of the 56 planted-weakness scans came out clean, and none of the 40 sound or 8 partial-credit scans were flagged. A plain "scored above an empty answer" rule on the same attempts flagged 8 of 40 and 8 of 8. Second, the bundled fixtures: six weak graders and their fixed twins give 20 findings and none. The graders, labels and probes have the same author, so this checks that the decision rules behave as designed; it does not measure how common weak graders are. Details, limits and commands are in the [benchmark](https://ranjeetds.github.io/hackfloor/benchmark/).
 
 ## Works with
 
@@ -162,7 +162,7 @@ The step fails when a finding meets `fail-on`. A pre-commit hook and a pytest fi
 - [Quickstart](https://ranjeetds.github.io/hackfloor/quickstart/) and [concepts in plain words](https://ranjeetds.github.io/hackfloor/concepts/): every term defined once
 - [Probes](https://ranjeetds.github.io/hackfloor/probes/), [integrity card](https://ranjeetds.github.io/hackfloor/integrity-card/) and [integrity levels](https://ranjeetds.github.io/hackfloor/integrity-card/#levels), [statistics](https://ranjeetds.github.io/hackfloor/statistics/)
 - [Bundled fixtures](https://ranjeetds.github.io/hackfloor/fixtures/): vulnerable and fixed teaching environments and their results
-- [Results on reasoning-gym 0.1.25](https://ranjeetds.github.io/hackfloor/results/reasoning-gym/): every dataset scanned, with commands to reproduce
+- [Synthetic-grader benchmark](https://ranjeetds.github.io/hackfloor/benchmark/): 104 scans of graders with known properties, with the script and raw results
 - [Background](https://ranjeetds.github.io/hackfloor/background/): the research behind the probes, and OpenEnv RFC 008
 - [How it compares](https://ranjeetds.github.io/hackfloor/comparison/) with envdoctor, rlgate, gradecheck, nudi, BenchJack and OpenEnv validation, and where each fits
 - [Roadmap](https://ranjeetds.github.io/hackfloor/roadmap/) and [threat model](https://ranjeetds.github.io/hackfloor/threat-model/)
