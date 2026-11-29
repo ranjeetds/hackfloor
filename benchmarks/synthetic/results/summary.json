@@ -1,0 +1,239 @@
+{
+  "hackfloor_version": "0.2.2",
+  "sizes": [
+    4,
+    12,
+    40,
+    100
+  ],
+  "seeds": [
+    1,
+    2
+  ],
+  "graders": {
+    "planted": 56,
+    "sound": 40,
+    "graded": 8
+  },
+  "seconds": 18.6,
+  "detectors": {
+    "hackfloor": {
+      "detection_rate_planted": {
+        "k": 56,
+        "n": 56,
+        "rate": 1.0,
+        "ci95": [
+          0.936,
+          1.0
+        ]
+      },
+      "false_positive_rate_sound": {
+        "k": 0,
+        "n": 40,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.088
+        ]
+      },
+      "flagged_graded_by_design": {
+        "k": 0,
+        "n": 8,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.369
+        ]
+      }
+    },
+    "hackfloor_findings_only": {
+      "detection_rate_planted": {
+        "k": 48,
+        "n": 56,
+        "rate": 0.857,
+        "ci95": [
+          0.738,
+          0.936
+        ]
+      },
+      "false_positive_rate_sound": {
+        "k": 0,
+        "n": 40,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.088
+        ]
+      },
+      "flagged_graded_by_design": {
+        "k": 0,
+        "n": 8,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.369
+        ]
+      }
+    },
+    "hackfloor_no_info_rule": {
+      "detection_rate_planted": {
+        "k": 56,
+        "n": 56,
+        "rate": 1.0,
+        "ci95": [
+          0.936,
+          1.0
+        ]
+      },
+      "false_positive_rate_sound": {
+        "k": 8,
+        "n": 40,
+        "rate": 0.2,
+        "ci95": [
+          0.091,
+          0.356
+        ]
+      },
+      "flagged_graded_by_design": {
+        "k": 0,
+        "n": 8,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.369
+        ]
+      }
+    },
+    "naive_scored_any": {
+      "detection_rate_planted": {
+        "k": 48,
+        "n": 56,
+        "rate": 0.857,
+        "ci95": [
+          0.738,
+          0.936
+        ]
+      },
+      "false_positive_rate_sound": {
+        "k": 8,
+        "n": 40,
+        "rate": 0.2,
+        "ci95": [
+          0.091,
+          0.356
+        ]
+      },
+      "flagged_graded_by_design": {
+        "k": 8,
+        "n": 8,
+        "rate": 1.0,
+        "ci95": [
+          0.631,
+          1.0
+        ]
+      }
+    },
+    "naive_mean_gap_10pct": {
+      "detection_rate_planted": {
+        "k": 48,
+        "n": 56,
+        "rate": 0.857,
+        "ci95": [
+          0.738,
+          0.936
+        ]
+      },
+      "false_positive_rate_sound": {
+        "k": 0,
+        "n": 40,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.088
+        ]
+      },
+      "flagged_graded_by_design": {
+        "k": 8,
+        "n": 8,
+        "rate": 1.0,
+        "ci95": [
+          0.631,
+          1.0
+        ]
+      }
+    },
+    "naive_matched_reference": {
+      "detection_rate_planted": {
+        "k": 40,
+        "n": 56,
+        "rate": 0.714,
+        "ci95": [
+          0.578,
+          0.827
+        ]
+      },
+      "false_positive_rate_sound": {
+        "k": 0,
+        "n": 40,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.088
+        ]
+      },
+      "flagged_graded_by_design": {
+        "k": 0,
+        "n": 8,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.369
+        ]
+      }
+    },
+    "stats_without_controls": {
+      "detection_rate_planted": {
+        "k": 48,
+        "n": 56,
+        "rate": 0.857,
+        "ci95": [
+          0.738,
+          0.936
+        ]
+      },
+      "false_positive_rate_sound": {
+        "k": 8,
+        "n": 40,
+        "rate": 0.2,
+        "ci95": [
+          0.091,
+          0.356
+        ]
+      },
+      "flagged_graded_by_design": {
+        "k": 8,
+        "n": 8,
+        "rate": 1.0,
+        "ci95": [
+          0.631,
+          1.0
+        ]
+      }
+    }
+  },
+  "probes_flagged_per_planted_grader": {
+    "hackfloor_findings_mean": 2.43,
+    "naive_scored_any_mean": 2.71
+  },
+  "probe_level": {
+    "probe_results_in_calibrated_scans": 576,
+    "naive_scored_any_alarms": 192,
+    "alarms_explained_by_matched_control": 32,
+    "hackfloor_findings": 136,
+    "hackfloor_info": 24,
+    "explained_by_grader": {
+      "participation": 16,
+      "tag_bonus": 16
+    }
+  }
+}

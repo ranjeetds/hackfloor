@@ -36,7 +36,7 @@ release on that date.
 | Workspace tampering (always-equal, `sys.exit`, `conftest.py`, edited tests) | yes | | yes | partial (test deletion) | yes (agent-found) | yes |
 | Matched control per exploit, paired sign test with Holm correction | yes | | | | | |
 | Error rates over simulated training runs | | | | | yes | |
-| Published audit of a public collection | [reasoning-gym 0.1.25](results/reasoning-gym.md), 100 datasets | Prime Intellect Hub, 149 sampled | | | Terminal-Bench 4.0.0, 4 tasks | 8 agent benchmarks |
+| Published audit or benchmark | [synthetic graders](benchmark.md), 104 scans | Prime Intellect Hub, 149 sampled | | | Terminal-Bench 4.0.0, 4 tasks | 8 agent benchmarks |
 | Output | JSON card with schema, Markdown, OpenEnv `CheckResult` | JSON, SARIF | HTML, Markdown, JSON, SARIF, badge | JSON | reports for coding agents | web dashboard, PoC code |
 | Works as a CI gate | yes (Action, pre-commit, pytest plugin) | yes (exit code, pytest plugin) | yes (Action, pre-commit) | yes (exit code) | | |
 | Uses OpenEnv RFC 008 check ids | yes | | | | | |

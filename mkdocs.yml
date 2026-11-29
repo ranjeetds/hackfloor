@@ -45,6 +45,7 @@ nav:
       - CI, pre-commit and pytest: ci.md
       - Bundled fixtures: fixtures.md
   - Results:
+      - Synthetic-grader benchmark: benchmark.md
       - reasoning-gym 0.1.25: results/reasoning-gym.md
   - Reference:
       - Probes: probes.md
