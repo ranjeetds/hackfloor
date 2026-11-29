@@ -15,6 +15,8 @@ All notable changes are recorded here. The format follows
 ### Changed
 
 - The README and docs home use a bundled fixture for the hero scan and link to the benchmark.
+- The reasoning-gym 0.1.25 results page moved to an Archive section of the docs
+  (`docs/archive/reasoning-gym-2026-11.md`); the old URL keeps a short pointer.
 
 ## [0.2.2] - 2026-11-27
 
