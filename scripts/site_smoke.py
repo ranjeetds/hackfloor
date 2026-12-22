@@ -1,7 +1,9 @@
 """Exercise the published files under a project subpath with Chrome."""
 
+import io
 import json
 import threading
+import zipfile
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -45,6 +47,34 @@ def check_site():
                 assert response.ok, path
                 if path.endswith(".json"):
                     assert json.loads(response.body())["summary"]["tasks"] == 12
+        for width in (1366, 390, 320):
+            page.set_viewport_size({"width": width, "height": 844})
+            for route in ("quickstart", "regression", "troubleshooting", "cli", "evidence"):
+                response = page.goto(f"{url}{route}/")
+                assert response.ok, route
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (
+                    route,
+                    width,
+                )
+                if route == "regression":
+                    for flavor, fn in (("TRL", "accuracy"), ("Plain Python", "reward")):
+                        page.locator(".tabbed-labels label").get_by_text(
+                            flavor, exact=True
+                        ).first.click()
+                        blocks = page.locator(".tabbed-block:visible pre code").all_text_contents()
+                        assert len(blocks) == 4 and all(
+                            f"def {fn}(" in block or f"rewards.py:{fn} " in block
+                            for block in blocks
+                        ), blocks
+                if route == "evidence":
+                    assert page.locator("video").get_attribute("controls") is not None
+        archive = page.request.get(url + "assets/grader-examples.zip")
+        assert archive.ok
+        with zipfile.ZipFile(io.BytesIO(archive.body())) as examples:
+            for folder, fn in (("plain", "reward"), ("trl", "accuracy")):
+                assert examples.read(folder + "/rewards.py").startswith(f"def {fn}(".encode())
+                rows = examples.read(folder + "/rows.jsonl").splitlines()
+                assert [json.loads(row)["answer"] for row in rows] == ["42", "63"]
         assert not errors, errors
         browser.close()
         server.shutdown()

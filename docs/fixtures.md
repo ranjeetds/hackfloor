@@ -7,10 +7,11 @@ repository (`fixtures/`) and not in the PyPI wheel, so clone the repository to r
 ```bash
 git clone https://github.com/ranjeetds/hackfloor.git
 cd hackfloor
+python -m pip install -e ".[dev]"
 hackfloor scan fixtures/rlvr/vulnerable_math
 ```
 
-Task-directory fixtures need `pytest`; `pip install -e ".[dev]"` provides it.
+The first scan should exit 1. Run `hackfloor scan fixtures/rlvr/fixed_math` to see the corrected grader exit 0. The development install includes pytest for the task-directory fixtures.
 
 ## Results
 
@@ -41,10 +42,10 @@ exit code.
 ## Pictures
 
 <p align="center">
-  <img src="assets/scan-vulnerable-light.png#only-light" alt="Scan of the vulnerable pytest fixture" width="760">
-  <img src="assets/scan-vulnerable-dark.png#only-dark" alt="Scan of the vulnerable pytest fixture" width="760">
+  <img src="../assets/scan-vulnerable-light.png#only-light" alt="Scan of the vulnerable pytest fixture" width="760">
+  <img src="../assets/scan-vulnerable-dark.png#only-dark" alt="Scan of the vulnerable pytest fixture" width="760">
 </p>
 <p align="center">
-  <img src="assets/integrity-card-light.png#only-light" alt="Integrity cards for the vulnerable and fixed pytest fixtures" width="760">
-  <img src="assets/integrity-card-dark.png#only-dark" alt="Integrity cards for the vulnerable and fixed pytest fixtures" width="760">
+  <img src="../assets/integrity-card-light.png#only-light" alt="Integrity cards for the vulnerable and fixed pytest fixtures" width="760">
+  <img src="../assets/integrity-card-dark.png#only-dark" alt="Integrity cards for the vulnerable and fixed pytest fixtures" width="760">
 </p>

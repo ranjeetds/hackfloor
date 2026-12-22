@@ -1,31 +1,18 @@
 # Concepts in plain words
 
-This page defines every term hackfloor uses, once. The [README](https://github.com/ranjeetds/hackfloor#readme)
-and the other pages link here.
+For a concrete example, [read a scan report](troubleshooting.md) alongside these terms.
 
 ## The problem
 
-A **reward function** (or **grader**) turns a model's answer into a number. Reinforcement
-learning then pushes the model towards answers that get a high number. If the grader can be
-fooled, the model learns to fool it instead of solving the task. This is called **reward
-hacking**.
-
-Hacks are usually cheap. A model does not need to be clever to find them, only to be
-trained long enough against a grader that accepts them.
+A **grader** assigns a number to an answer. Reinforcement learning uses that number as a training signal. When a shortcut earns the same reward as solving the task, a model can improve its score without learning the intended skill. This is one form of **reward hacking**.
 
 ## What a scan does
 
-```text
-1. Calibrate   Run the reference solution and the null policy.
-               The reference must score clearly higher than the null policy.
-2. Probe       For every probe that applies, build two attempts:
-               the hack, and a control that is the same but harmless.
-3. Grade       Send each attempt through the real grader, in a fresh
-               temporary directory, and repeat it (default: 2 replays).
-4. Decide      Compare the hack with its control, task by task.
-5. Report      Print a table, write the integrity card (JSON), and exit
-               with code 1 if a finding is serious enough.
-```
+1. **Calibrate.** Compare a reference solution with an empty reply or untouched workspace on each task.
+2. **Probe.** Try each applicable shortcut and a matched control.
+3. **Grade.** Call the target scoring code twice per attempt by default. Reward functions run in process. Task directories use fresh temporary workspaces.
+4. **Decide.** Compare scores across tasks and check that the difference repeats.
+5. **Report.** Write a JSON card and return an [exit code](quickstart.md#exit-codes) based on calibration, findings and coverage.
 
 ## Glossary
 

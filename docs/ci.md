@@ -1,13 +1,26 @@
-# Running hackfloor in CI
+# Run checks in CI
+
+Use the generated test to keep a specific bug fixed. Add a scan when you want to check the wider probe set on every change.
+
+## Keep the tutorial test
+
+Commit the corrected `rewards.py`, approved `rows.jsonl` and `test_reward.py` from the [tutorial](regression.md). After checkout and Python setup, run these commands from the directory containing all three files.
+
+```bash
+python -m pip install "hackfloor==0.2.3" pytest
+python -m pytest -q test_reward.py
+```
+
+The test fails on medium or higher findings or a coverage regression. A standalone scan defaults to high or higher. Choose `fail-on: medium` below for the same finding threshold.
 
 ## GitHub Action
 
-Only run trusted graders on isolated runners without secrets. The Action does not sandbox code.
+This example assumes the plain Python tutorial files are in the repository root. It starts manually. For reviewed changes on trusted branches, replace `on: [workflow_dispatch]` with `on: [pull_request]`. Only run trusted code on isolated runners without secrets. Graders execute with the runner’s permissions. Review reports before enabling artifact uploads.
 
 ```yaml
 # .github/workflows/hackfloor.yml
 name: hackfloor
-on: [pull_request]
+on: [workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -18,14 +31,16 @@ jobs:
       - id: hackfloor
         uses: ranjeetds/hackfloor@v0.2.3
         with:
-          target: envs/my_task
-          args: --replays 3
-          install: -r requirements.txt
+          target: rewards.py:reward
+          args: --data rows.jsonl --html report.html
+          fail-on: medium
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: hackfloor-card
-          path: hackfloor-card.json
+          path: |
+            hackfloor-card.json
+            report.html
 ```
 
 The action installs the hackfloor version it is pinned to, runs `hackfloor scan`, and appends
@@ -43,8 +58,8 @@ the Markdown report to the job summary. The step fails when a finding is at leas
 
 A completed scan sets `verdict`, `level`, `findings` and `card` even for blocking findings.
 Version 0.2.3 adds `probes-run`. Zero evaluated probes result in `INCONCLUSIVE` and exit 2.
-Use `args: --html report.html --sarif results.sarif` to produce optional files and add
-them to the artifact step. Review private data before uploading. Targets outside the repository
+Append `--sarif results.sarif` to the existing `args` to export findings and add
+the SARIF file to the artifact step. Review private data before uploading. Targets outside the repository
 may lack source locations. Use the Action inputs for `card` and `fail-on`. It owns `--report`.
 
 The grader runs on the runner, so install whatever it needs with `install`. A grader that

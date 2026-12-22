@@ -81,6 +81,7 @@ p{font-size:16px}
 }
 #hero>*,.proof>*{min-width:0}
 @media(max-width:360px){
+.command{font-size:13px;gap:7px;padding:10px}
 nav,footer{gap:10px;font-size:13px}
 nav .github{padding:8px}
 .brand{font-size:19px}

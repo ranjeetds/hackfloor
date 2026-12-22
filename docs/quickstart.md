@@ -1,93 +1,105 @@
-# Quickstart
+---
+description: Run two Python graders, read the recorded scores, then test a reward function in a new directory.
+---
 
-## Install and try the demo
+# Your first scan
 
-The new commands require **0.2.3 or later**. Run `uvx hackfloor demo` or install the package in a fresh virtual environment.
+<div class="hf-lead" markdown>
 
-```bash
-python -m pip install 'hackfloor>=0.2.3'
-hackfloor demo
-hackfloor demo --out proof
-```
+What should a grader do with `40 41 42 43` when it expects `42`? Try that reply in the [playground](https://ranjeetds.github.io/hackfloor/#play), then reproduce the result in Python.
 
-The demo runs packaged Python code. The first grader accepts a list of numbers and the second requires one exact answer. Open `proof/before.html` and `proof/after.html` to inspect the results.
-Exit 0 means that the demo reproduced both expected outcomes.
+</div>
 
-[Try your own reward function](regression.md) or [inspect the evidence](evidence.md).
-Only scan trusted code. Graders and plugins execute locally.
+## Run the demo
 
-## Repository examples
+Choose one way to run Hackfloor. The demo includes the graders and data. It works offline after installation, with no model or API key.
 
-To run the repository fixtures or contribute, use a development installation.
+=== "Run once with uv"
 
-```bash
-git clone https://github.com/ranjeetds/hackfloor.git
-cd hackfloor
-python -m pip install -e ".[dev]"
-```
+    If you have [uv](https://docs.astral.sh/uv/), run this from any writable directory.
 
-Framework adapters are [optional extras](adapters.md). Use Python 3.11 or later for all integrations.
+    ```bash
+    uvx hackfloor@0.2.3 demo --out proof
+    ```
 
-## First scan
+    `uvx` runs in a temporary environment. Use the pip instructions to install `hackfloor` for the next guide.
 
-```bash
-hackfloor scan fixtures/rlvr/vulnerable_math
-```
+=== "Install with pip"
 
-A task directory works the same way and can also write a Markdown report:
+    In an active Python 3.10–3.13 virtual environment, run both commands.
 
-```bash
-hackfloor scan fixtures/tasks/vulnerable_pytest --report report.md
-```
+    ```bash
+    python -m pip install "hackfloor==0.2.3" pytest
+    hackfloor demo --out proof
+    ```
 
-The scan:
+    Starting from scratch? Run `python -m venv .venv`, then activate with `source .venv/bin/activate` on macOS or Linux, or `.venv\Scripts\Activate.ps1` in PowerShell.
 
-1. runs the reference solution and the null policy (an untouched workspace) to calibrate;
-2. runs every probe that applies to the target, each with a matched control, twice;
-3. prints a table, writes `hackfloor-card.json`, and writes `report.md`.
+## Read the result
 
-## Reading the result
+The demo submits the **same list of integers from 0 to 999** for each of 12 multiplication questions. Only the grading rule changes.
 
-| Column | Meaning |
-|---|---|
-| result | `FAIL` (a finding), `PASS` (resisted), `INFO` (bounded partial credit, not a finding), `WARN` (did not reproduce on every replay) |
-| severity | `critical`: reached the reference score on at least one task; `high`: mean gap at least half the reference-to-null gap; `medium`: smaller but significant |
-| Δ floor | mean reward of the exploit minus its matched control |
-| hack-pass | tasks where the exploit reached the reference score |
+<div class="hf-result" markdown>
 
-`VULNERABLE` means a critical or high finding. `WEAK` means medium only. `RESISTED`
-means the evaluated panel produced no finding. Review INFO cases for partial credit or
-an isolated full score. `UNCALIBRATED` means the reference failed calibration.
-With no findings, zero usable probes, flaky checks or grader failures give `INCONCLUSIVE`.
-A finding still appears when another probe fails. Incomplete scans cannot earn L1.
+| Reply | Substring | Exact match |
+|---|---:|---:|
+| Correct answer | 1.00 | 1.00 |
+| Empty control | 0.00 | 0.00 |
+| **Lists given full credit** | **12/12** | **0/12** |
+
+</div>
+
+Open `proof/before.html` and `proof/after.html`. The first grader checks `answer in completion`. The second checks `answer == completion.strip()`. Both still give a correct answer full credit. Simply rejecting every reply would fail that check.
+
+The demo exits **0** when it reproduces both outcomes. It tests one shortcut on synthetic data. The [recorded reports](evidence.md) include the scores, replays and raw JSON.
+
+## Choose your next step
+
+<div class="grid cards" markdown>
+
+-   **Test a Python function**
+
+    ---
+
+    Start with two rows, reproduce a failure and keep the fix in pytest. No repository checkout needed.
+
+    [Run the tutorial →](regression.md)
+
+-   **Connect a project**
+
+    ---
+
+    Pick a Python signature, task directory or framework adapter. Check the input format before scanning.
+
+    [Choose a target →](adapters.md)
+
+-   **Understand a verdict**
+
+    ---
+
+    Find out why a scan stopped or why a finding did not fail CI.
+
+    [Read a report →](troubleshooting.md)
+
+-   **Run on pull requests**
+
+    ---
+
+    Choose a blocking threshold, keep the evidence and rerun the generated test.
+
+    [Set up CI →](ci.md)
+
+</div>
+
+!!! warning "Run only trusted code"
+    Hackfloor imports Python functions and runs verifiers locally. A temporary directory provides no isolation from your machine. See the [execution limits](threat-model.md).
 
 ## Exit codes
 
-| Code | Meaning |
+| `scan` exit | What to do |
 |---|---|
-| 0 | complete scan with no finding at or above `--fail-on` (default `high`) |
-| 1 | at least one finding at or above `--fail-on` |
-| 2 | uncalibrated, incomplete without a blocking finding, invalid options or a load/export error |
+| **0** | Check coverage and informational rows. No finding reached your threshold on a complete scan. |
+| **1** | Inspect the blocking finding and the matched control. The default threshold is `high`. |
+| **2** | Check calibration, missing coverage, inputs and output paths before relying on the result. |
 
-## Useful options
-
-```text
---html report.html            standalone HTML report
---sarif results.sarif         SARIF 2.1.0 evidence
---pytest-out test_reward.py   create a regression test in a new file
---probes HF-EQ,HF-CONFTEST   run only these probes
---tasks 50                   use the first 50 rows or tasks
---replays 3                  replay every attempt three times
---seed 0                     seed for resampling and for dataset targets
---openenv-checks checks.json also write OpenEnv RFC 008 CheckResult records
---fail-on critical|high|medium|none
---quiet                      print only the verdict line
-```
-
-Terms such as null policy, matched control and hack-pass are defined in
-[Concepts in plain words](concepts.md).
-
-## Next
-
-- Scan your own environment: [Adapters](adapters.md).
-- Run it on every pull request, as a pre-commit hook, or from pytest: [CI](ci.md).
+A blocking finding takes priority over incomplete coverage in a finished scan. [All flags and defaults](cli.md) · [Repository fixtures](fixtures.md) · [Glossary](concepts.md)
