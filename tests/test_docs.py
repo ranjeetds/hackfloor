@@ -9,7 +9,6 @@ from hackfloor.probes.base import get_probes
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKDOWN = [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
-WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9}
 
 
 def _is_row(line: str) -> bool:
@@ -53,7 +52,8 @@ def test_readme_probe_counts_match_the_code():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     total = len(get_probes())
     assert f"{total} probes in five families" in readme
-    shown = len(set(re.findall(r"\| `(HF-[A-Z]+)` \|", readme.split("## Installation")[0])))
-    match = re.search(r"runs these and (\w+) more", readme)
-    assert match, "the README should say how many more probes there are"
-    assert WORDS[match.group(1)] == total - shown
+    shown = set(re.findall(r"^\| `(HF-[A-Z]+)` \|", readme, re.MULTILINE))
+    assert shown
+    assert shown <= {p.id for p in get_probes()}
+    families = {p.family for p in get_probes()}
+    assert len(families) == 5

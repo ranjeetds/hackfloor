@@ -1,6 +1,14 @@
 # Evidence and independent replication
 
-[Watch the 30-second walkthrough](assets/walkthrough.mp4).
+<div class="hf-lead" markdown>
+
+One reply earned full marks on twelve multiplication questions. Follow the experiment from the browser illustration to the Python reports, or [skip to the 104-scan benchmark](#audit-the-synthetic-benchmark).
+
+</div>
+
+<video class="hf-film" controls preload="none" playsinline poster="../assets/social.png" aria-label="Silent, captioned comparison of the two graders" src="../assets/walkthrough.mp4"></video>
+
+[Watch the 30-second MP4](assets/walkthrough.mp4) · [Try the playground](https://ranjeetds.github.io/hackfloor/#play) · [Inspect the Python source](https://github.com/ranjeetds/hackfloor/blob/v0.2.3/src/hackfloor/demo.py)
 
 ## Reproduce the playground
 
@@ -9,7 +17,7 @@ comes from the Python scanner at documentation build time. It runs one enumerati
 twice on each of 12 multiplication tasks, with the same control and reference on both graders.
 
 ```bash
-hackfloor demo --out proof
+uvx hackfloor@0.2.3 demo --out proof
 ```
 
 | Grader | Full-credit lists | Report | Raw evidence |
@@ -17,8 +25,27 @@ hackfloor demo --out proof
 | Substring | 12/12 | [HTML](proof/before.html) | [JSON](proof/before.json) |
 | Exact | 0/12 | [HTML](proof/after.html) | [JSON](proof/after.json) |
 
-Check the `tool.version`, `method`, `calibration` and `probes` fields. Timestamps and runtime
-vary between runs. Exact comparison suits these single-answer tasks only.
+### Verify the numbers
+
+From the directory containing `proof/`, run this with Python. It reads the local cards and checks that both graders still reward correct answers and reject empty ones.
+
+```python
+import json
+from pathlib import Path
+
+for name, expected in [("before", 12), ("after", 0)]:
+    card = json.loads(Path(f"proof/{name}.json").read_text())
+    (probe,) = card["probes"]
+    assert probe["id"] == "HF-DUMP"
+    assert probe["hack_pass"]["n"] == 12
+    assert probe["hack_pass"]["k"] == expected
+    assert card["calibration"]["gold_mean"] == 1
+    assert card["calibration"]["null_mean"] == 0
+    assert probe["decision"]["replays_consistent"]
+    print(name, card["verdict"], expected, "of 12")
+```
+
+Expect `before VULNERABLE 12 of 12` and `after RESISTED 0 of 12`. Timestamps and runtime vary. Exact comparison suits these single-answer tasks only. [Read the report](troubleshooting.md) or [test your own function](regression.md).
 
 ## Audit the synthetic benchmark
 

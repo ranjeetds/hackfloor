@@ -17,11 +17,11 @@ cheap hack?" Each finding is a concrete, replayable attempt.
 - The agent can write anywhere in its workspace.
 - `HF-REWARDFILE` assumes the agent can reach the reward file, as in a shared container. Set
   `reward_file_agent_writable = false` when the verifier runs in a separate container.
-- The reference solution is correct. If it is not, calibration fails.
+- You supply a correct reference solution. Calibration checks relative scores and repeatability. A faulty grader can still accept an incorrect reference.
 
 ## Isolation
 
-hackfloor runs verifiers as local subprocesses in a temporary directory, with your user's
+Hackfloor imports reward functions and plugins into its own process. It runs task verifiers as local subprocesses in a temporary directory, with your user's
 permissions and environment. **This is not a security boundary.** Scan only
 environments you trust to run on your machine, or run hackfloor in a container or VM.
 Container isolation is planned for v0.3.

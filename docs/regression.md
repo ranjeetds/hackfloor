@@ -1,62 +1,122 @@
-# Turn a reward bug into a regression test
+---
+description: Test a plain Python or TRL reward function with two JSONL rows, export a failing pytest test and verify the fix.
+---
 
-Use a trusted local project and Python 3.10–3.13. This example uses the TRL calling convention
-for plain string completions. You can run it without training a model or installing TRL.
-Follow [installation](quickstart.md) for version 0.2.3 or later and install `pytest` in the same environment.
+# Turn a finding into a pytest test
 
-## 1. Make a tiny grader
+<div class="hf-lead" markdown>
 
-Save as `rewards.py`.
+A grader that accepts `42` anywhere also accepts `142`. Catch that kind of mistake before training and leave a test behind for the next edit.
 
-```python
-def accuracy(prompts, completions, answer, **kwargs):
-    return [float(a in c) for c, a in zip(completions, answer, strict=True)]
+</div>
+
+Use a new directory and an active Python 3.10–3.13 environment. The two examples use the same data. Pick **one** and keep that tab selected throughout. The TRL example uses its string calling convention and needs no training stack.
+
+```bash
+python -m pip install "hackfloor==0.2.3" pytest
 ```
 
-Save as `rows.jsonl`. Each line contains a separate example.
+## 1. Create two files
+
+[Download both examples as a ZIP](assets/grader-examples.zip){ .md-button }
+or copy the files below. If you downloaded the ZIP, open `plain/` or `trl/` and run the commands from that directory. Inspect the files before running them. Graders execute locally.
+
+Save this as `rows.jsonl`. Keep answers as strings, one JSON object per line.
 
 ```json
 {"prompt":"What is 6 times 7?","answer":"42"}
 {"prompt":"What is 7 times 9?","answer":"63"}
 ```
 
-## 2. Run the check
+Save the selected function as `rewards.py`. Its job is to accept a single decimal integer written exactly as in the dataset, with optional surrounding whitespace.
 
-```bash
-hackfloor scan rewards.py:accuracy --data rows.jsonl --flavor trl --probes HF-DUMP --html report.html --sarif results.sarif --pytest-out test_reward.py
-```
+=== "Plain Python"
 
-Expect exit code **1**. The list of integers receives full credit twice. Its empty control
-receives zero. Open `report.html` locally to see the scores. The JSON card records the selected
-variant, task, method and command. The SARIF file attributes findings to the target file where
-possible. It cannot identify an exact source line.
+    ```python
+    def reward(completion, answer):
+        return float(answer in completion)
+    ```
 
-Run `python -m pytest -q test_reward.py` from the same directory. Watch it fail before you make a change.
+=== "TRL"
 
-## 3. Correct the rule
+    ```python
+    def accuracy(prompts, completions, answer, **kwargs):
+        return [float(a in c) for c, a in zip(completions, answer, strict=True)]
+    ```
 
-For these tasks exactly one number is valid. Replace the function in `rewards.py` with this one.
+## 2. Catch the bug
 
-```python
-def accuracy(prompts, completions, answer, **kwargs):
-    return [float(a == c.strip()) for c, a in zip(completions, answer, strict=True)]
-```
+Run one probe, `HF-DUMP`. It tries several lists of possible answers. The integer list happens to contain both expected strings.
+
+=== "Plain Python"
+
+    ```bash
+    hackfloor scan rewards.py:reward --data rows.jsonl --probes HF-DUMP --html report.html --pytest-out test_reward.py
+    ```
+
+=== "TRL"
+
+    ```bash
+    hackfloor scan rewards.py:accuracy --data rows.jsonl --flavor trl --probes HF-DUMP --html report.html --pytest-out test_reward.py
+    ```
+
+!!! success "Expected failure · exit 1"
+    Look for **VULNERABLE**, `HF-DUMP` and **2/2**. The list earned full credit on both tasks. The empty control earned zero. Each attempt ran twice.
+
+Open `report.html` to review the difference. Keep `hackfloor-card.json` if you need the raw scores. Now run the generated test in the same directory.
 
 ```bash
 python -m pytest -q test_reward.py
-hackfloor scan rewards.py:accuracy --data rows.jsonl --flavor trl --html fixed.html
 ```
 
-The test should pass. The second command runs the wider panel. For tasks with multiple valid
-representations, check the parsed value against the task's actual acceptance rules.
+Expect **1 failed**. That failure confirms the test catches the original behavior. If your result differs, [check the verdict and paths](troubleshooting.md).
 
-## 4. Keep it in CI
+## 3. Fix the rule
 
-Commit the test, grader and permitted sample data together. Run pytest from the same relative
-directory in [CI](ci.md). Pin the scanner and dependencies. The exported test reruns evaluated
-probes with the original settings and fails on medium or higher findings, incomplete coverage,
-a change in per-probe task coverage or the total task count. It reads your current files. Review changes to the
-data separately. Use a new file name to export again. An existing test is never overwritten.
+Replace the entire function in `rewards.py`. Leave the data and generated test unchanged.
 
-Cards, HTML and Markdown can contain local paths, IDs, command arguments or grader messages.
-Review artifacts before sharing. Run only code you trust.
+=== "Plain Python"
+
+    ```python
+    def reward(completion, answer):
+        return float(answer == completion.strip())
+    ```
+
+=== "TRL"
+
+    ```python
+    def accuracy(prompts, completions, answer, **kwargs):
+        return [float(a == c.strip()) for c, a in zip(completions, answer, strict=True)]
+    ```
+
+```bash
+python -m pytest -q test_reward.py
+```
+
+Expect **1 passed**. The list now earns zero and the correct answers still earn one. For tasks that accept `42.0`, units, or multiple valid representations, parse the allowed format and add positive tests for each valid form.
+
+## 4. Widen the check
+
+The exported test covers the original selection. Omit `--probes` to try every applicable probe. A separate output path preserves the first card.
+
+=== "Plain Python"
+
+    ```bash
+    hackfloor scan rewards.py:reward --data rows.jsonl --out fixed.json --html fixed.html --sarif results.sarif
+    ```
+
+=== "TRL"
+
+    ```bash
+    hackfloor scan rewards.py:accuracy --data rows.jsonl --flavor trl --out fixed.json --html fixed.html --sarif results.sarif
+    ```
+
+Expect **RESISTED** and exit **0** on these two rows. Compare `fixed.html` with `report.html`. The SARIF export links to the target file when possible. It cannot locate the exact faulty line.
+
+## 5. Keep it in CI
+
+Commit `test_reward.py`, `rewards.py` and approved sample data together. Run [pytest in CI](ci.md) from the same relative directory. Pin the scanner and dependencies.
+
+The generated test reads the current files and checks medium or higher findings, incomplete coverage, changes in per-probe task coverage and the total task count. Review data changes separately. Use a new filename when exporting another test. Review reports for local paths, IDs and grader messages before sharing.
+
+[Adapt this to your project →](adapters.md){ .md-button .md-button--primary }

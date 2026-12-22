@@ -1,7 +1,11 @@
 """Build site evidence with the same experiment that ships in the wheel."""
 
+import io
 import json
 import os
+import re
+import textwrap
+import zipfile
 from pathlib import Path
 
 from mkdocs.structure.files import File
@@ -13,7 +17,27 @@ from hackfloor.report.html import render_html
 BENCH = Path(__file__).resolve().parents[1] / "benchmarks/synthetic/results"
 
 
+def tutorial_archive(docs_dir):
+    """Distribute the exact starter files that the walkthrough tests exercise."""
+    text = (Path(docs_dir) / "regression.md").read_text(encoding="utf-8")
+    (rows,) = re.findall(r"```json\n(.*?)```", text, re.S)
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for name, folder in (("Plain Python", "plain"), ("TRL", "trl")):
+            code, _fix = re.findall(
+                rf'^=== "{name}"\n\n    ```python\n(.*?)    ```', text, re.M | re.S
+            )
+            for path, content in (("rows.jsonl", rows), ("rewards.py", textwrap.dedent(code))):
+                archive.writestr(zipfile.ZipInfo(f"{folder}/{path}"), content)
+    return buffer.getvalue()
+
+
 def on_files(files, config):
+    files.append(
+        File.generated(
+            config, "assets/grader-examples.zip", content=tutorial_archive(config.docs_dir)
+        )
+    )
     cards = experiment()
     if [c["verdict"] for c in cards] != ["VULNERABLE", "RESISTED"]:
         raise ValueError("unexpected demo verdicts")

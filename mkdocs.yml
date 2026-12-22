@@ -1,5 +1,5 @@
-site_name: hackfloor
-site_description: Adversarial probes for RL environment graders and agent benchmarks.
+site_name: Hackfloor
+site_description: Test a Python reward function, inspect the scores and keep the fix in pytest.
 site_url: https://ranjeetds.github.io/hackfloor/
 repo_url: https://github.com/ranjeetds/hackfloor
 repo_name: ranjeetds/hackfloor
@@ -13,6 +13,9 @@ theme:
   favicon: assets/logo.svg
   features:
     - content.code.copy
+    - content.tabs.link
+    - navigation.footer
+    - search.suggest
     - content.action.edit
     - navigation.sections
     - navigation.top
@@ -33,26 +36,30 @@ theme:
       toggle:
         icon: material/weather-sunny
         name: Light mode
+  font: false
   icon:
     repo: fontawesome/brands/github
 
 nav:
   - Home: index.md
-  - Quickstart: quickstart.md
-  - Concepts in plain words: concepts.md
+  - Start here:
+      - Your first scan: quickstart.md
+      - Fix a Python or TRL grader: regression.md
+      - Read a report: troubleshooting.md
   - Guides:
-      - From reward to regression test: regression.md
-      - Adapters and supported targets: adapters.md
-      - CI, pre-commit and pytest: ci.md
-      - Bundled fixtures: fixtures.md
-  - Results:
-      - Evidence and independent replication: evidence.md
-      - Synthetic-grader benchmark: benchmark.md
+      - Choose an adapter: adapters.md
+      - Run checks in CI: ci.md
+      - Try the repository fixtures: fixtures.md
+  - Evidence:
+      - Demo reports and replication: evidence.md
+      - Synthetic benchmark: benchmark.md
   - Reference:
-      - Probes: probes.md
-      - Integrity card: integrity-card.md
+      - Command line: cli.md
+      - Concepts: concepts.md
+      - Probe catalog: probes.md
+      - JSON integrity card: integrity-card.md
       - Statistics: statistics.md
-      - Threat model and responsible use: threat-model.md
+      - Limits and responsible use: threat-model.md
   - Project:
       - Background: background.md
       - How it compares: comparison.md
@@ -69,6 +76,8 @@ markdown_extensions:
       permalink: true
   - pymdownx.highlight:
       anchor_linenums: true
+  - pymdownx.tabbed:
+      alternate_style: true
   - pymdownx.inlinehilite
   - pymdownx.superfences
 

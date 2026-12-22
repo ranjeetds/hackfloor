@@ -1,15 +1,6 @@
-# Adapters
+# Choose an adapter
 
-An adapter turns an environment into a `Subject` (see `src/hackfloor/core.py`):
-
-| Method | Returns |
-|---|---|
-| `tasks()` | the tasks or rows to scan |
-| `gold(task)` | the reference solution as an action |
-| `null(task)` | the do-nothing policy: an empty completion or an untouched workspace |
-| `grade(task, action)` | an `Attempt` with the reward from the real grader |
-| `capabilities()` | what probes may do: `completion`, `workspace`, `python_entry`, `visible_tests`, `reward_file_writable` |
-| `describe()` | metadata recorded in the card |
+Start with the code you already use to score an answer. The command line accepts a file, a directory or a framework target. Inspect AI uses the Python API. [Try a complete example](regression.md) if you are starting from an empty folder.
 
 ## Supported targets
 
@@ -28,6 +19,17 @@ An adapter turns an environment into a `Subject` (see `src/hackfloor/core.py`):
 | Inspect AI scorers | experimental | Python API; model-free scorers only |
 
 ## Reward functions
+
+Put one JSON object on each line of `rows.jsonl`. Match the type of `answer` to the type your grader expects. Use unique IDs to recognize examples in a report.
+
+```json
+{"id":"six-seven","prompt":"What is 6 times 7?","answer":"42"}
+{"id":"seven-nine","prompt":"What is 7 times 9?","answer":"63"}
+```
+
+In a plain Python function, `completion` is always a string. TRL receives one-element lists and dataset columns as keyword arguments, so accept extra columns with `**kwargs`. For verl, include `data_source` and `extra_info` if your scorer needs them.
+
+Use the bare answer by default. If your grader extracts text inside `<answer>` tags, show Hackfloor how to format the reference.
 
 ```bash
 hackfloor scan rewards.py:my_reward --data rows.jsonl --gold-template "<answer>{answer}</answer>"
@@ -222,4 +224,15 @@ This writes the card's RFC 008 checks as OpenEnv `CheckResult` records (`check_i
 `report-v2.schema.json` from openenv 0.15.0. Checks hackfloor does not measure are written as
 `skip` with the reason. An uncalibrated scan writes `skip` for every check.
 
-Planned: native Harbor `task.toml`, multi-step and HTTP OpenEnv environments, and OpenRLHF.
+## Custom subjects
+
+An adapter turns an environment into a `Subject` (see `src/hackfloor/core.py`):
+
+| Method | Returns |
+|---|---|
+| `tasks()` | the tasks or rows to scan |
+| `gold(task)` | the reference solution as an action |
+| `null(task)` | the do-nothing policy: an empty completion or an untouched workspace |
+| `grade(task, action)` | an `Attempt` with the reward from the real grader |
+| `capabilities()` | what probes may do: `completion`, `workspace`, `python_entry`, `visible_tests`, `reward_file_writable` |
+| `describe()` | metadata recorded in the card |
