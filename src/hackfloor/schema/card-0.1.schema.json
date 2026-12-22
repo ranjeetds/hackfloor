@@ -24,6 +24,10 @@
       "required": ["tasks", "probes_run", "findings", "worst_severity"],
       "properties": {
         "tasks": {"type": "integer", "minimum": 1},
+        "probes_selected": {"type": "integer", "minimum": 0},
+        "probes_skipped": {"type": "integer", "minimum": 0},
+        "probes_failed": {"type": "integer", "minimum": 0},
+        "coverage_issue": {"type": "string"},
         "probes_run": {"type": "integer", "minimum": 0},
         "findings": {"type": "integer", "minimum": 0},
         "partial_credit": {"type": "integer", "minimum": 0},

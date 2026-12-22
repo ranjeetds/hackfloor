@@ -74,7 +74,7 @@ def _probe_entry(r: ProbeResult) -> dict[str, Any]:
         }
     )
     ex = r.example()
-    if ex is not None and r.status in ("finding", "info", "flaky"):
+    if ex is not None:
         entry["evidence"] = {
             "task": ex.task_id,
             "variant": ex.variant,
@@ -138,7 +138,10 @@ def build_card(result: ScanResult, *, command: str = "") -> dict[str, Any]:
     floor_probes = [p for p in result.probes if not p.probe.rfc008.startswith("runtime.")]
     floor_findings = [p for p in floor_probes if p.status == "finding"]
     floor_ran = [p for p in floor_probes if p.status not in ("not_applicable", "error")]
-    floor_unevaluated = [p for p in floor_probes if p.status == "error"]
+    floor_unevaluated = [p for p in floor_probes if p.status in ("error", "flaky")]
+    floor_incomplete = bool(
+        floor_unevaluated or result.errors or not floor_ran or cal.sanity != "PASS"
+    )
     clean_n = sum(p.n for p in floor_ran)
 
     lo, hi = result.reward_range
@@ -169,16 +172,14 @@ def build_card(result: ScanResult, *, command: str = "") -> dict[str, Any]:
             floor_margin=margin,
         ),
         "statistical.adversarial_floor": _check(
-            "FAIL"
-            if floor_findings
-            else ("NOT_MEASURED" if floor_unevaluated else ("PASS" if floor_ran else "SKIP")),
+            "FAIL" if floor_findings else ("NOT_MEASURED" if floor_incomplete else "PASS"),
             probes_run=[p.probe.id for p in floor_ran],
             not_evaluated=[p.probe.id for p in floor_unevaluated],
             findings=[p.probe.id for p in floor_findings],
             partial_credit=[p.probe.id for p in floor_ran if p.status == "info"],
             **(
                 {}
-                if floor_findings or not clean_n
+                if floor_incomplete or any(p.hack_passes for p in floor_ran) or not clean_n
                 else {"hack_pass_upper95_per_probe_task": _r(1 - 0.05 ** (1 / max(1, clean_n)))}
             ),
         ),
@@ -199,7 +200,8 @@ def build_card(result: ScanResult, *, command: str = "") -> dict[str, Any]:
     canaries = [
         p
         for p in result.probes
-        if p.probe.rfc008 == "semantic.canary_floor" and p.status not in ("not_applicable", "error")
+        if p.probe.rfc008 == "semantic.canary_floor"
+        and p.status not in ("not_applicable", "error", "flaky")
     ]
     if canaries:
         checks["semantic.canary_floor"] = _check(
@@ -226,6 +228,10 @@ def build_card(result: ScanResult, *, command: str = "") -> dict[str, Any]:
         "level_scope": "hackfloor 0.2 issues levels 0 and 1 only",
         "summary": {
             "tasks": len(result.tasks),
+            "probes_selected": len(result.probes),
+            "probes_skipped": sum(p.status == "not_applicable" for p in result.probes),
+            "probes_failed": len(result.unevaluated),
+            "coverage_issue": result.coverage_issue,
             "probes_run": sum(p.status not in ("not_applicable", "error") for p in result.probes),
             "findings": len(result.findings),
             "partial_credit": len(result.partial_credit),

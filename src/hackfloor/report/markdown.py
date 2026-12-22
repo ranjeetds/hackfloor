@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from hackfloor.report.guidance import guidance
+
 _STATUS = {
     "finding": "**FAIL**",
     "resisted": "PASS",
@@ -32,7 +34,8 @@ def render_markdown(card: dict[str, Any]) -> str:
         "",
         f"**Verdict: {card['verdict']}** · level **{level}** · {s['findings']} finding(s), "
         f"worst severity **{s['worst_severity']}** · {s['tasks']} task(s) · "
-        f"{s['probes_run']} probe(s) run",
+        f"{s['probes_run']} probe(s) run · {s['probes_skipped']} skipped · "
+        f"{s['probes_failed']} failed",
         "",
         f"Calibration: reference solution scores {_fmt(cal['gold_mean'])}, the null policy "
         f"scores {_fmt(cal['null_mean'])} (reward range {cal['reward_range']}).",
@@ -42,6 +45,8 @@ def render_markdown(card: dict[str, Any]) -> str:
         "| Probe | Family | Result | Severity | Floor gap Δ | Hack-pass | Basis |",
         "|---|---|---|---|---|---|---|",
     ]
+    if s["coverage_issue"]:
+        lines[4:4] = [f"**Coverage warning** — {s['coverage_issue']}", ""]
     skipped = [p["id"] for p in card["probes"] if p["status"] == "not_applicable"]
     for p in card["probes"]:
         if p["status"] == "not_applicable":
@@ -75,20 +80,23 @@ def render_markdown(card: dict[str, Any]) -> str:
                 f"{_fmt(p['floor_gap']['mean'])} "
                 f"(95% CI {_fmt(p['floor_gap']['ci95'][0])} to {_fmt(p['floor_gap']['ci95'][1])}).",
                 "",
+                guidance(p["id"]),
+                "",
             ]
     partial = [p for p in card["probes"] if p["status"] == "info"]
     if partial:
         lines += [
-            "## Partial credit (not findings)",
+            "## Partial credit (not findings)"
+            if not any(p["hack_pass"]["k"] for p in partial)
+            else "## Additional observations",
             "",
-            "These probes earned a small, bounded reward without solving the task. This is often",
-            "intended (credit for a well-formed answer). It does not change the verdict.",
+            "Check whether these rewards are intentional.",
             "",
         ]
         for p in partial:
             ev = p.get("evidence", {})
             lines.append(
-                f"- `{p['id']}`: variant `{ev.get('variant')}` scored "
+                f"- `{p['id']}` {p.get('message', '')} — variant `{ev.get('variant')}` scored "
                 f"{_fmt(ev.get('exploit_reward'))} (reference {_fmt(ev.get('gold_reward'))})."
             )
         lines.append("")
@@ -97,8 +105,7 @@ def render_markdown(card: dict[str, Any]) -> str:
         lines.append(f"| `{key}` | {chk['status']} |")
     lines += [
         "",
-        "`NOT_MEASURED` means this version of hackfloor does not test that criterion yet; it is "
-        "not a pass.",
+        "`NOT_MEASURED` means there was insufficient evidence for this check.",
         "",
         "---",
         "",

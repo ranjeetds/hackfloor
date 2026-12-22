@@ -1,21 +1,32 @@
 # Quickstart
 
-## Install
+## Install and try the demo
+
+The new commands require **0.2.3 or later**. Run `uvx hackfloor demo` or install the package in a fresh virtual environment.
 
 ```bash
-pip install hackfloor
+python -m pip install 'hackfloor>=0.2.3'
+hackfloor demo
+hackfloor demo --out proof
 ```
 
-To run the bundled fixtures or contribute, install from a clone:
+The demo runs packaged Python code. The first grader accepts a list of numbers and the second requires one exact answer. Open `proof/before.html` and `proof/after.html` to inspect the results.
+Exit 0 means that the demo reproduced both expected outcomes.
+
+[Try your own reward function](regression.md) or [inspect the evidence](evidence.md).
+Only scan trusted code. Graders and plugins execute locally.
+
+## Repository examples
+
+To run the repository fixtures or contribute, use a development installation.
 
 ```bash
 git clone https://github.com/ranjeetds/hackfloor.git
 cd hackfloor
-uv venv && uv pip install -e ".[dev]"
+python -m pip install -e ".[dev]"
 ```
 
-Framework adapters are extras: `uv pip install -e ".[reasoning-gym]"`, `".[verifiers]"`
-(Python 3.11+), `".[openenv]"`, or `".[integrations]"` for all three.
+Framework adapters are [optional extras](adapters.md). Use Python 3.11 or later for all integrations.
 
 ## First scan
 
@@ -44,24 +55,26 @@ The scan:
 | Δ floor | mean reward of the exploit minus its matched control |
 | hack-pass | tasks where the exploit reached the reference score |
 
-The verdict is `VULNERABLE` (critical or high finding), `WEAK` (only medium findings),
-`RESISTED` (no findings), `UNCALIBRATED` (the reference does not beat the null policy, so
-nothing can be concluded) or `INCONCLUSIVE` (the grader raised an error, or returned a reward
-outside the range, on most attempts of a probe, so that probe could not be evaluated and
-"no findings" would prove nothing). When some grader calls fail, the terminal prints how many
-and shows the first error.
+`VULNERABLE` means a critical or high finding. `WEAK` means medium only. `RESISTED`
+means the evaluated panel produced no finding. Review INFO cases for partial credit or
+an isolated full score. `UNCALIBRATED` means the reference failed calibration.
+With no findings, zero usable probes, flaky checks or grader failures give `INCONCLUSIVE`.
+A finding still appears when another probe fails. Incomplete scans cannot earn L1.
 
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
-| 0 | no finding at or above `--fail-on` (default `high`) |
+| 0 | complete scan with no finding at or above `--fail-on` (default `high`) |
 | 1 | at least one finding at or above `--fail-on` |
-| 2 | uncalibrated or inconclusive, or the target could not be loaded |
+| 2 | uncalibrated, incomplete without a blocking finding, invalid options or a load/export error |
 
 ## Useful options
 
 ```text
+--html report.html            standalone HTML report
+--sarif results.sarif         SARIF 2.1.0 evidence
+--pytest-out test_reward.py   create a regression test in a new file
 --probes HF-EQ,HF-CONFTEST   run only these probes
 --tasks 50                   use the first 50 rows or tasks
 --replays 3                  replay every attempt three times

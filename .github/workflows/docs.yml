@@ -22,7 +22,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv pip install -e ".[docs]"
-      - run: uv run mkdocs build --strict
+      - run: uv pip install playwright
+      - run: python benchmarks/synthetic/run_benchmark.py --out build/benchmark
+      - run: python scripts/verify_evidence.py build/benchmark
+      - run: mkdocs build --strict
+      - run: python scripts/site_smoke.py
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:

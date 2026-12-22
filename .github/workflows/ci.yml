@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -14,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv venv && uv pip install -e ".[dev]"
+      - run: uv venv --clear --python 3.12 && uv pip install -e ".[dev]"
       - run: uv run ruff check .
       - run: uv run ruff format --check .
 
@@ -41,9 +42,30 @@ jobs:
         run: |
           uv run hackfloor scan fixtures/tasks/fixed_pytest --out fixed-card.json
           uv run hackfloor scan fixtures/rlvr/fixed_math --out fixed-math-card.json
-          if uv run hackfloor scan fixtures/tasks/vulnerable_pytest --out vuln-card.json; then
-            echo "expected the vulnerable fixture to fail the scan" && exit 1
-          fi
+          rc=0
+          uv run hackfloor scan fixtures/tasks/vulnerable_pytest --out vuln-card.json || rc=$?
+          test "$rc" = 1
+          uv run hackfloor demo --out proof
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build twine ".[docs]" playwright
+      - run: python -m build && python -m twine check --strict dist/*
+      - run: bash scripts/verify_dist.sh
+      - run: python benchmarks/synthetic/run_benchmark.py --out build/benchmark
+      - run: python scripts/verify_evidence.py build/benchmark
+      - run: mkdocs build --strict && python scripts/site_smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-evidence
+          path: |
+            site/proof/
+            build/benchmark/
+          if-no-files-found: error
   integrations:
     # Adapters against the real verifiers, OpenEnv, reasoning-gym and Inspect AI packages.
     runs-on: ubuntu-latest
@@ -58,5 +80,6 @@ jobs:
         env:
           HACKFLOOR_OPENENV_REPO: ${{ runner.temp }}/OpenEnv
         run: |
+          set -o pipefail
           uv run pytest tests/test_integrations.py -rs | tee integrations.txt
           if grep -q SKIPPED integrations.txt; then echo "an integration test was skipped" && exit 1; fi

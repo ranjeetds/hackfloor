@@ -10,7 +10,8 @@
   (15 probes)
 - [x] **v0.2.2**: statistics that stay finite and fast above 1,000 tasks, `INCONCLUSIVE` when the
   grader errors on most probe attempts, error messages printed verbatim, docs fixes
-- [ ] **v0.2.x** (Feb 2027): stable `verifiers` and OpenEnv adapters, multi-step OpenEnv
+- [x] **v0.2.3** — offline demo, reports, regression export, stricter CI coverage checks and reproducible website evidence.
+- [ ] Independent replication with consenting maintainers and stable framework adapters, including multi-step OpenEnv.
 - [ ] **v0.3** (Apr 2027): container isolation with network, timing and containment probes;
   model-based policies and a gameability gap over trained policies; judge probes against real
   LLM judges; integrity level L2
@@ -20,7 +21,7 @@
 - [ ] **Hub audit (upcoming):** scan public RL environments on the Hugging Face Hub and
   report findings privately to maintainers first.
 
-Also planned: OpenRLHF and inspect_ai scorers, multi-step and HTTP OpenEnv, and native
+Also planned: OpenRLHF, HTTP OpenEnv, and native
 `task.toml` reading for Harbor tasks.
 
 Ideas and requests are tracked in

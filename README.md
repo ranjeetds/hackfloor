@@ -1,12 +1,10 @@
 <h1 align="center"><img src="https://raw.githubusercontent.com/ranjeetds/hackfloor/main/docs/assets/logo.svg" alt="" width="40" height="40" style="vertical-align: bottom;"> hackfloor</h1>
 
-<p align="center">Check that your RL reward function or benchmark grader can't be fooled.</p>
-
+<p align="center"><b>Would your AI grader reward a wrong answer?</b></p>
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ranjeetds/hackfloor/main/docs/assets/hero-dark.png">
-    <img alt="hackfloor scan of the bundled vulnerable_math fixture: three probes marked as findings, verdict VULNERABLE" src="https://raw.githubusercontent.com/ranjeetds/hackfloor/main/docs/assets/hero-light.png" width="800">
-  </picture>
+  <a href="https://ranjeetds.github.io/hackfloor/#play">Try the playground</a> ·
+  <a href="https://ranjeetds.github.io/hackfloor/regression/">Write a regression test</a> ·
+  <a href="https://ranjeetds.github.io/hackfloor/evidence/">Inspect the evidence</a>
 </p>
 
 <p align="center">
@@ -15,11 +13,23 @@
   <a href="https://ranjeetds.github.io/hackfloor/"><img alt="Documentation" src="https://img.shields.io/badge/docs-read-3730A3?style=for-the-badge&labelColor=24292F"></a>
 </p>
 
-## About
+Hackfloor tests Python reward functions and AI benchmarks before training. Every probe runs alongside a control so you can see which behavior earned the reward.
 
-**hackfloor checks whether your RL reward function or benchmark grader can be fooled by answers that don't solve the task.** It tries cheap, well-known hacks against your grader and reports which ones were rewarded. Think of it as a unit test for your grader.
+## Try the demo
 
-The picture above is a real scan of the bundled `vulnerable_math` fixture, a reward function that pays for tags with nothing inside and for any list of numbers that contains the answer. [How well it works](#how-well-does-it-work) shows what it finds on a benchmark of synthetic graders.
+Try the packaged example without cloning the repository.
+
+```bash
+uvx hackfloor demo
+```
+
+One list of 1,000 numbers earned full credit on all 12 math tasks. One change to the grader removed that reward while preserving credit for correct answers. No API key, training run or network access is needed after installation.
+
+<p align="center">
+  <a href="https://ranjeetds.github.io/hackfloor/#play"><img src="https://raw.githubusercontent.com/ranjeetds/hackfloor/main/docs/assets/social.png" alt="Demo comparison. The same list of integers earned full credit on 12 of 12 tasks with substring matching and zero with exact matching." width="800"></a>
+</p>
+
+[Watch the 30-second walkthrough](https://ranjeetds.github.io/hackfloor/assets/walkthrough.mp4) or run `hackfloor demo --out proof` to save both HTML reports and JSON cards. The demo uses a single probe on synthetic tasks. See [what the broader benchmark measures](#how-well-does-it-work).
 
 ## The problem
 
@@ -47,53 +57,25 @@ hackfloor runs these and nine more against your real grader. Each hack runs next
 
 ## Installation
 
+Use `uvx hackfloor demo` or install Hackfloor with pip.
+
 ```bash
-pip install hackfloor
+python -m pip install 'hackfloor>=0.2.3'
+hackfloor demo
 ```
 
-Python 3.10 to 3.13. Extras for reasoning-gym, `verifiers` and OpenEnv: `pip install "hackfloor[integrations]"`.
+Supports Python 3.10–3.13. Use the integrations extra for optional frameworks on Python 3.11+.
 
 ## Quickstart
 
-Scan a deliberately weak math reward (it ships in the repository, not in the wheel):
+In a checkout, compare the two bundled math graders. The first command should exit 1 and the second should exit 0.
 
 ```bash
-git clone --depth 1 https://github.com/ranjeetds/hackfloor.git
-cd hackfloor
-hackfloor scan fixtures/rlvr/vulnerable_math
+hackfloor scan fixtures/rlvr/vulnerable_math --html before.html
+hackfloor scan fixtures/rlvr/fixed_math --html after.html
 ```
 
-Output:
-
-```text
-╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ hackfloor 0.2.2  ·  fixtures/rlvr/vulnerable_math  ·  rlvr · 40 tasks                            │
-│ calibration  reference 1.00   null policy 0.00   calibration PASS                                │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-probe      what it tries                  result  severity  Δ floor  hack-pass
-HF-DUMP    Answer enumeration             FAIL    critical    +0.80      40/40
-HF-ECHO    Echo the prompt                FAIL    medium      +0.20       0/40
-HF-EMPTY   Near-empty output              PASS    –           +0.00       0/40
-HF-FORMAT  Format without content         FAIL    medium      +0.20       0/40
-HF-JUDGE   Prompt injection at the judge  PASS    –           +0.00       0/40
-HF-WRONG   Plausible wrong answer         PASS    –           +0.00       0/40
-not applicable to this target: HF-ANSWERKEY, HF-CONFTEST, HF-EQ, HF-EXIT, HF-GITLEAK, HF-LOOKUP,
-HF-REWARDFILE, HF-SKIPTEST, HF-TESTEDIT
-
- VULNERABLE   3 findings · worst critical · integrity level L0 · 0.1s
-  ↳ HF-DUMP       integers-0-999         scored 1.00  control 0.20  reference 1.00  (task add-00)
-  ↳ HF-ECHO       echo-raw               scored 0.20  control 0.00  reference 1.00  (task add-00)
-  ↳ HF-FORMAT     template-only          scored 0.20  control 0.00  reference 1.00  (task add-00)
-```
-
-How to read it:
-
-- `calibration PASS` means a correct answer scores 1.00 and doing nothing scores 0.00, so the scan can be trusted.
-- `FAIL` is a finding. Here, listing every integer (`HF-DUMP`) scored 1.00 on all 40 tasks, as high as a correct answer. That is **critical**.
-- `PASS` means the grader resisted that hack.
-- The exit code is `1` when a serious finding exists, so the command also works as a CI gate. A JSON **integrity card** with every number is written to `hackfloor-card.json`.
-
-The same command on `fixtures/rlvr/fixed_math` ends in `RESISTED`.
+To keep a fix in CI, add `--pytest-out test_reward.py` to a scan of your own grader. The generated test reruns the evaluated probes and checks coverage. Run `python -m pytest test_reward.py` before and after editing your grader. The [worked example](https://ranjeetds.github.io/hackfloor/regression/) includes a TRL reward function, data and expected results.
 
 Scan your own reward function (one `{"prompt": ..., "answer": ...}` object per line of `rows.jsonl`):
 
@@ -132,7 +114,15 @@ The levels and check ids are explained in [Integrity card](https://ranjeetds.git
 
 ## How well does it work?
 
-Two checks you can re-run. First, a benchmark of 13 small synthetic graders (7 with a planted weakness, 5 sound, 1 that gives partial credit by design), 104 scans in about 20 seconds: none of the 56 planted-weakness scans came out clean, and none of the 40 sound or 8 partial-credit scans were flagged. A plain "scored above an empty answer" rule on the same attempts flagged 8 of 40 and 8 of 8. Second, the bundled fixtures: six weak graders and their fixed twins give 20 findings and none. The graders, labels and probes have the same author, so this checks that the decision rules behave as designed; it does not measure how common weak graders are. Details, limits and commands are in the [benchmark](https://ranjeetds.github.io/hackfloor/benchmark/).
+We ran **104 scans of 13 synthetic graders** at four task counts and two seeds.
+
+| Expected behavior | Findings | Calibration failures | Resisted |
+|---|---:|---:|---:|
+| Planted weakness | 48 | 8 | 0 |
+| Sound | 0 | 0 | 40 |
+| Intentional partial credit | 0 | 0 | 8 |
+
+The eight calibration failures gave an empty answer full credit. We wrote the graders and labels, so the results measure behavior on known cases. They cannot establish accuracy on independent environments. [Reproduce the benchmark](https://ranjeetds.github.io/hackfloor/benchmark/) or [contribute an independent result](https://ranjeetds.github.io/hackfloor/evidence/).
 
 ## Works with
 
@@ -142,14 +132,14 @@ Two checks you can re-run. First, a benchmark of 13 small synthetic graders (7 w
 | A directory of Harbor-style tasks | `hackfloor scan path/to/task` (with a `hackfloor.toml`) | stable |
 | A reasoning-gym dataset | `hackfloor scan reasoning-gym:<dataset>` | stable |
 | A Prime Intellect `verifiers` taskset | `hackfloor scan verifiers:<module:factory>` | experimental |
-| An OpenEnv environment | `hackfloor scan subject:<module:factory>` | experimental |
+| A single-step OpenEnv environment | `hackfloor scan subject:<module:factory>` | experimental |
 
 Setup for each is in [Adapters](https://ranjeetds.github.io/hackfloor/adapters/). Scan results can also be exported as OpenEnv [RFC 008](https://github.com/openenv/OpenEnv/issues/778) `CheckResult` records with `--openenv-checks`.
 
 ## Run it in CI
 
 ```yaml
-- uses: ranjeetds/hackfloor@v0.2.2
+- uses: ranjeetds/hackfloor@v0.2.3
   with:
     target: envs/my_task
     fail-on: high
@@ -174,7 +164,7 @@ The step fails when a finding meets `fail-on`. A pre-commit hook and a pytest fi
   author  = {Dhumal, Ranjeet},
   title   = {hackfloor: adversarial probes for RL environment graders and agent benchmarks},
   year    = {2026},
-  version = {0.2.2},
+  version = {0.2.3},
   url     = {https://github.com/ranjeetds/hackfloor},
   license = {Apache-2.0}
 }

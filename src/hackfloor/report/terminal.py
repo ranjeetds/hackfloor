@@ -98,6 +98,14 @@ def render_terminal(card: dict[str, Any], console: Console, *, target: str = "")
         console.print(Text(f"not applicable to this target: {', '.join(skipped)}", style="dim"))
     console.print()
     console.print(verdict)
+    console.print(
+        Text(
+            f"{s['probes_run']} run · {s['probes_skipped']} skipped · {s['probes_failed']} failed",
+            style="dim",
+        )
+    )
+    if s["coverage_issue"]:
+        console.print(Text(s["coverage_issue"], style="bold yellow"))
     well_formed = card["checks"].get("runtime.reward_well_formed", {})
     if well_formed.get("n_errors"):
         first = str(well_formed["errors"][0])
@@ -118,7 +126,7 @@ def render_terminal(card: dict[str, Any], console: Console, *, target: str = "")
                 Text.assemble(
                     ("  ↳ ", "dim"),
                     (f"{p['id']:<14}", "bold bright_blue"),
-                    ("partial credit only: ", "dim"),
+                    (p.get("message", "review") + " · ", "dim"),
                     (f"{ev['variant']} scored {ev['exploit_reward']:.2f}", ""),
                     (f"  reference {ev['gold_reward']:.2f}", "dim"),
                 )

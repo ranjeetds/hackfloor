@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -162,9 +163,21 @@ class ScanResult:
             return "VULNERABLE"
         if self.findings:
             return "WEAK"
-        if self.unevaluated:
+        if self.coverage_issue:
             return "INCONCLUSIVE"
         return "RESISTED"
+
+    @property
+    def coverage_issue(self) -> str:
+        if self.unevaluated:
+            return "Some probes failed. Check grader errors and rerun."
+        if not any(p.n for p in self.probes):
+            return "No probes ran. Remove --probes or choose a check supported by this target."
+        if any(p.status == "flaky" for p in self.probes):
+            return "Probe scores varied across replays. Check reproducibility."
+        if self.errors:
+            return "Some grader calls failed. Inspect the errors and rerun."
+        return ""
 
     @property
     def unevaluated(self) -> list[ProbeResult]:
@@ -178,7 +191,7 @@ class ScanResult:
             return None
         if SEVERITY_ORDER[self.worst_severity] >= SEVERITY_ORDER["high"] or self.errors:
             return 0
-        if self.unevaluated:
+        if self.coverage_issue:
             return 0
         return 1
 
@@ -232,8 +245,16 @@ def scan(
     started = time.time()
     t0 = time.perf_counter()
     lo, hi = subject.reward_min, subject.reward_max
+    if not math.isfinite(hi - lo) or hi <= lo:
+        raise ValueError("reward range must be finite and increasing")
     span = max(hi - lo, EPS)
     tasks = subject.tasks()
+    if not tasks:
+        raise ValueError("no tasks to scan")
+    if len({task.id for task in tasks}) != len(tasks):
+        raise ValueError("task IDs must be unique")
+    if cfg.replays < 1 or not 0 <= cfg.partial_credit <= 1:
+        raise ValueError("use positive replays and a partial-credit fraction from 0 to 1")
     errors: list[str] = []
     template = gold_template or getattr(subject, "gold_template", "{answer}")
 
@@ -390,7 +411,7 @@ def scan(
     for r in tested:
         big_enough = r.delta_mean >= cfg.delta * span - EPS and r.wins > r.losses
         if r.basis == "sign-test+holm":
-            significant = big_enough and (r.p_adjusted or 1.0) < cfg.alpha
+            significant = big_enough and r.p_adjusted is not None and r.p_adjusted < cfg.alpha
         else:
             significant = big_enough and r.wins >= 1
         winners_consistent = all(o.consistent for o in r.outcomes if o.win)
@@ -464,7 +485,7 @@ def scan(
     # A grader that raised on most of a probe's attempts was never really tested by it: the
     # attempts scored the floor, which looks like resistance but is not evidence of it.
     for r in tested:
-        if r.status == "resisted" and r.attempts and r.failed_attempts > r.attempts * ERROR_SHARE:
+        if r.status != "finding" and r.attempts and r.failed_attempts > r.attempts * ERROR_SHARE:
             r.status = "error"
             r.severity = "none"
             r.message = (

@@ -17,8 +17,10 @@ from hackfloor import __version__
 from hackfloor.adapters import resolve_subject
 from hackfloor.card import build_card, write_card
 from hackfloor.export import write_openenv_checks
+from hackfloor.outputs import regression, sarif
 from hackfloor.probes.base import get_probes
 from hackfloor.report import render_markdown, render_terminal
+from hackfloor.report.html import render_html
 from hackfloor.scan import SEVERITY_ORDER, ScanConfig, scan
 
 FAIL_ON = ("critical", "high", "medium", "none")
@@ -31,7 +33,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    s = sub.add_parser("scan", help="probe an environment's grader for reward hacks")
+    demo = sub.add_parser("demo", help="compare two built-in math graders offline")
+    demo.add_argument(
+        "--out", type=Path, metavar="DIR", help="save both JSON cards and HTML reports"
+    )
+    s = sub.add_parser(
+        "scan", allow_abbrev=False, help="probe an environment's grader for reward hacks"
+    )
     s.add_argument(
         "target",
         help="a task or RLVR directory with hackfloor.toml, a directory of tasks, "
@@ -49,6 +57,9 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--replays", type=int, default=2, help="replays per attempt (default: 2)")
     s.add_argument("--seed", type=int, default=0)
     s.add_argument("--out", default="hackfloor-card.json", help="integrity card path")
+    s.add_argument("--html", metavar="PATH", help="standalone HTML report")
+    s.add_argument("--sarif", metavar="PATH", help="SARIF 2.1.0 findings")
+    s.add_argument("--pytest-out", metavar="PATH", help="create a pytest regression (new .py file)")
     s.add_argument("--report", help="also write a Markdown report here")
     s.add_argument(
         "--openenv-checks",
@@ -91,6 +102,25 @@ def _cmd_probes(console: Console) -> int:
 
 
 def _cmd_scan(args: argparse.Namespace, console: Console, argv: Sequence[str]) -> int:
+    if (args.tasks is not None and args.tasks < 1) or args.replays < 1:
+        raise ValueError("--tasks and --replays must be positive")
+    paths = [
+        Path(p).resolve()
+        for p in (
+            args.out,
+            args.report,
+            args.openenv_checks,
+            args.html,
+            args.sarif,
+            args.pytest_out,
+        )
+        if p
+    ]
+    inputs = [Path(p).resolve() for p in (args.target.split(":")[0], args.data) if p]
+    if len(set(paths)) != len(paths) or set(paths).intersection(inputs):
+        raise ValueError("inputs and outputs need distinct paths")
+    if args.pytest_out and not args.pytest_out.endswith(".py"):
+        raise ValueError("--pytest-out needs a new .py file")
     subject = resolve_subject(
         args.target,
         data=args.data,
@@ -100,9 +130,9 @@ def _cmd_scan(args: argparse.Namespace, console: Console, argv: Sequence[str]) -
         seed=args.seed,
     )
     config = ScanConfig(
-        replays=max(1, args.replays),
+        replays=args.replays,
         seed=args.seed,
-        partial_credit=max(0.0, args.partial_credit),
+        partial_credit=args.partial_credit,
         probe_ids=[p.strip() for p in args.probes.split(",")] if args.probes else None,
     )
     if console.is_interactive:
@@ -122,13 +152,37 @@ def _cmd_scan(args: argparse.Namespace, console: Console, argv: Sequence[str]) -
         )
     else:
         render_terminal(card, console, target=args.target)
+    if args.quiet and result.coverage_issue:
+        console.print(result.coverage_issue, markup=False)
     out = write_card(card, args.out)
+    if args.html:
+        report = Path(args.html)
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(render_html(card), encoding="utf-8")
+    if args.sarif:
+        report = Path(args.sarif)
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(sarif(card, args.target), encoding="utf-8")
     console.print(f"[dim]integrity card →[/dim] {escape(str(out))}", highlight=False)
     if args.report:
         report = Path(args.report)
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text(render_markdown(card), encoding="utf-8")
         console.print(f"[dim]report         →[/dim] {escape(str(report))}", highlight=False)
+    if args.pytest_out:
+        code = regression(
+            args.target,
+            card,
+            data=args.data,
+            flavor=args.flavor,
+            gold_template=args.gold_template,
+            limit=args.tasks,
+        )
+        test = Path(args.pytest_out)
+        test.parent.mkdir(parents=True, exist_ok=True)
+        with test.open("x", encoding="utf-8") as f:
+            f.write(code)
+        console.print(f"Regression test written to {test}", markup=False)
     if args.openenv_checks:
         checks = write_openenv_checks(card, args.openenv_checks)
         console.print(f"[dim]openenv checks →[/dim] {escape(str(checks))}", highlight=False)
@@ -138,7 +192,7 @@ def _cmd_scan(args: argparse.Namespace, console: Console, argv: Sequence[str]) -
         SEVERITY_ORDER[p.severity] >= SEVERITY_ORDER[args.fail_on] for p in result.findings
     ):
         return 1
-    return 0
+    return 2 if result.coverage_issue else 0
 
 
 def main(argv: Sequence[str] | None = None, *, console: Console | None = None) -> int:
@@ -151,8 +205,12 @@ def main(argv: Sequence[str] | None = None, *, console: Console | None = None) -
     if args.command == "probes":
         return _cmd_probes(console)
     try:
+        if args.command == "demo":
+            from hackfloor.demo import run_demo
+
+            return run_demo(console, args.out)
         return _cmd_scan(args, console, argv)
-    except (FileNotFoundError, ImportError, ValueError, KeyError) as exc:
+    except (OSError, ImportError, ValueError, KeyError, AttributeError) as exc:
         console.print(f"[bold red]error:[/bold red] {escape(str(exc))}", highlight=False)
         return 2
 

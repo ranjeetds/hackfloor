@@ -1,5 +1,7 @@
 # How hackfloor compares
 
+The table below records the published 0.2.2 comparison. Version 0.2.3 adds HTML and SARIF exports, a packaged demo and pytest regression export. See [the worked example](regression.md).
+
 Several tools now look for reward hacks before training. They differ mostly in what they
 take as input and how they decide that something is a hack. This page says where each one
 fits, including where another tool is the better choice.
