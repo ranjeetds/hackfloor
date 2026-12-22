@@ -8,12 +8,12 @@ copyright: Apache-2.0 · Ranjeet Dhumal
 
 theme:
   name: material
+  custom_dir: overrides
   logo: assets/logo.svg
   favicon: assets/logo.svg
   features:
     - content.code.copy
     - content.action.edit
-    - navigation.instant
     - navigation.sections
     - navigation.top
     - search.highlight
@@ -41,10 +41,12 @@ nav:
   - Quickstart: quickstart.md
   - Concepts in plain words: concepts.md
   - Guides:
+      - From reward to regression test: regression.md
       - Adapters and supported targets: adapters.md
       - CI, pre-commit and pytest: ci.md
       - Bundled fixtures: fixtures.md
   - Results:
+      - Evidence and independent replication: evidence.md
       - Synthetic-grader benchmark: benchmark.md
   - Reference:
       - Probes: probes.md
@@ -77,3 +79,6 @@ validation:
 
 extra_css:
   - stylesheets/extra.css
+
+hooks:
+  - scripts/docs_evidence.py

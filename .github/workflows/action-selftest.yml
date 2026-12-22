@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -31,14 +32,28 @@ jobs:
           # this fixture's grader runs pytest
           install: pytest
 
+      - name: Zero applicable probes must fail
+        id: empty
+        continue-on-error: true
+        uses: ./
+        with:
+          target: fixtures/rlvr/fixed_math
+          card: empty-card.json
+          args: --probes HF-CONFTEST
       - name: Check outputs
         env:
+          EMPTY_VERDICT: ${{ steps.empty.outputs.verdict }}
+          EMPTY_OUTCOME: ${{ steps.empty.outcome }}
+          EMPTY_RUN: ${{ steps.empty.outputs.probes-run }}
           FIXED_VERDICT: ${{ steps.fixed.outputs.verdict }}
           VULN_VERDICT: ${{ steps.vulnerable.outputs.verdict }}
           VULN_OUTCOME: ${{ steps.vulnerable.outcome }}
           VULN_FINDINGS: ${{ steps.vulnerable.outputs.findings }}
         run: |
           echo "fixed=$FIXED_VERDICT vulnerable=$VULN_VERDICT ($VULN_OUTCOME, $VULN_FINDINGS findings)"
+          test "$EMPTY_VERDICT" = INCONCLUSIVE
+          test "$EMPTY_OUTCOME" = failure
+          test "$EMPTY_RUN" = 0
           test "$FIXED_VERDICT" = RESISTED
           test "$VULN_VERDICT" = VULNERABLE
           test "$VULN_OUTCOME" = failure

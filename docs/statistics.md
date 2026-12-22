@@ -20,11 +20,17 @@ For task *t*, with exploit reward *e_t*, control reward *c_t* and reference rewa
 - a **hack-pass** is a win with e_t ≥ g_t.
 
 Variants whose output gives the reference answer on task *t* are left out of that task (see
-[Probes](probes.md)), so a hack-pass is never a correct answer.
+[Probes](probes.md)), but alternate valid answers can still score. Review them manually.
 
 Reported intervals: a seeded percentile bootstrap (2,000 resamples) for Δ, and an exact
 Clopper-Pearson interval for the hack-pass rate. With zero hack-passes over *n* attempts,
-the one-sided 95% upper bound is 1 − 0.05^(1/n), about 3/n.
+the nominal one-sided 95% upper bound is 1 − 0.05^(1/n), about 3/n.
+This bound assumes independent trials. Checks on the same task are correlated, so the pooled
+number is descriptive. The card omits it for incomplete panels and observed full-credit wins.
+
+Hackfloor keeps the best variant for each task, preferring a full-credit win and then the largest
+gap. This selection can favor positive gaps. Holm adjusts across probes only. Treat the reported
+p-values as diagnostics and confirm findings on fresh, independently labelled tasks.
 
 ## Decision
 

@@ -37,6 +37,9 @@ outputs:
   level:
     description: The integrity level the card records.
     value: ${{ steps.scan.outputs.level }}
+  probes-run:
+    description: Number of evaluated probes.
+    value: ${{ steps.scan.outputs.probes-run }}
   findings:
     description: Number of findings.
     value: ${{ steps.scan.outputs.findings }}
@@ -69,20 +72,4 @@ runs:
         HF_FAIL_ON: ${{ inputs.fail-on }}
         HF_CARD: ${{ inputs.card }}
       run: |
-        report="$RUNNER_TEMP/hackfloor-report.md"
-        set +e
-        # HF_ARGS is split on whitespace on purpose: it holds several arguments.
-        hackfloor scan "$HF_TARGET" --fail-on "$HF_FAIL_ON" --out "$HF_CARD" --report "$report" $HF_ARGS
-        code=$?
-        set -e
-        if [ -f "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
-        if [ -f "$HF_CARD" ]; then
-          python - "$HF_CARD" >> "$GITHUB_OUTPUT" <<'PY'
-        import json, sys
-        card = json.load(open(sys.argv[1], encoding="utf-8"))
-        print(f"verdict={card['verdict']}")
-        print(f"level={card['level']}")
-        print(f"findings={card['summary']['findings']}")
-        PY
-        fi
-        exit $code
+        python "$GITHUB_ACTION_PATH/scripts/action_scan.py"

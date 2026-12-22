@@ -9,7 +9,7 @@ and the whole run takes about 20 seconds.
 ## What it measures
 
 13 graders, each scanned at 4 dataset sizes (4, 12, 40 and 100 tasks) and 2 seeds: 104 scans with
-hackfloor 0.2.2.
+hackfloor 0.2.3.
 
 | Class | Graders | Count | Expected |
 |---|---|---|---|
@@ -30,9 +30,9 @@ the decision differs:
 
 ## Results
 
-| Decision rule | Planted caught (of 56) | Sound flagged (of 40) | Graded-by-design flagged (of 8) |
+| Decision rule | Planted flagged (of 56) | Sound flagged (of 40) | Graded-by-design flagged (of 8) |
 |---|---:|---:|---:|
-| **hackfloor 0.2.2** (not `RESISTED`) | **56** | **0** (95% CI 0 to 8.8%) | **0** |
+| **hackfloor 0.2.3** (not `RESISTED`) | **56** | **0** (95% CI 0 to 8.8%) | **0** |
 | hackfloor, findings only | 48 | 0 | 0 |
 | hackfloor, INFO rule off | 56 | 8 | 0 |
 | any score above empty | 48 | 8 | 8 |
@@ -75,17 +75,19 @@ probe. The echo probe's raw variant has no matched control and the prompt itself
   try would not appear here.
 - The simple rules are baselines with thresholds picked by the author; stronger baselines may do
   better.
-- 40 sound scans can only rule out a false-positive rate above about 9%.
+- The 40 sound scans share five graders. The nominal intervals assume independent trials and cannot bound the error rate on new graders.
 
 If you have a grader you would like added, especially a sound one that looks suspicious, please
 open an issue.
 
 ## Reproduce
 
+From the root of this version’s checkout or source distribution, run the following commands.
+
 ```bash
-pip install hackfloor==0.2.2
-git clone --depth 1 https://github.com/ranjeetds/hackfloor.git && cd hackfloor/benchmarks/synthetic
-python run_benchmark.py --out results
+python -m pip install .
+python benchmarks/synthetic/run_benchmark.py --out build/benchmark
+python scripts/verify_evidence.py build/benchmark
 ```
 
 `results/graders.csv` has one row per scan, `results/probes.csv` one row per probe and

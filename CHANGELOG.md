@@ -6,6 +6,15 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-22
+
+### Release highlights
+
+- Add an offline `hackfloor demo`, printable HTML reports, SARIF and pytest regression export.
+- Make empty coverage, flaky checks and failed grader calls block clean CI passes. Omit
+  zero-event bounds when full-credit wins were observed. Preserve findings on incomplete scans.
+- Build the playground from the packaged experiment and verify the wheel, benchmark and site in CI.
+
 ### Added
 
 - `benchmarks/synthetic`: 13 synthetic graders with known properties (planted weaknesses, sound,
@@ -149,7 +158,8 @@ First release on PyPI.
   and a rich terminal view.
 - Vulnerable and fixed fixture environments, tests, CI and documentation outline.
 
-[Unreleased]: https://github.com/ranjeetds/hackfloor/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/ranjeetds/hackfloor/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/ranjeetds/hackfloor/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/ranjeetds/hackfloor/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/ranjeetds/hackfloor/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/ranjeetds/hackfloor/releases/tag/v0.2.0

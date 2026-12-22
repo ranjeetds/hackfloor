@@ -1,0 +1,27 @@
+name: Independent replication
+description: Share an approved, non-sensitive grader check
+body:
+  - type: markdown
+    attributes:
+      value: "Keep private data, live weaknesses and raw logs out of public issues. Read SECURITY.md first."
+  - type: textarea
+    id: setup
+    attributes:
+      label: Versions and reproducible setup
+      description: Grader revision, scanner version, probes, seeds and task counts
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Expected labels and observed results
+      description: Separate findings, missed cases, false alarms and incomplete runs. Describe any independent rerun.
+    validations:
+      required: true
+  - type: checkboxes
+    id: permission
+    attributes:
+      label: Publication
+      options:
+        - label: I have permission to share these results publicly.
+          required: true

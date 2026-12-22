@@ -173,3 +173,29 @@ the README, or you can comment on your pull request:
 ## Code of conduct
 
 This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
+
+## Verify a release candidate locally
+
+Use Python 3.12 with Chrome installed for the browser check. Run from the checkout root.
+
+```bash
+python -m pip install -e ".[dev,docs]" build twine playwright
+ruff check . && ruff format --check .
+python -m pytest
+python benchmarks/synthetic/run_benchmark.py --out build/benchmark
+python scripts/verify_evidence.py build/benchmark
+mkdocs build --strict
+python scripts/site_smoke.py
+python -m build
+python -m twine check --strict dist/*
+bash scripts/verify_dist.sh
+```
+
+Keep one candidate wheel in `dist/`. Full integration checks also need the integrations extra
+and `HACKFLOOR_OPENENV_REPO` pointing to a checkout of OpenEnv v0.15.0. See the CI workflow.
+With ffmpeg installed, `python scripts/launch_media.py` renders the social preview and silent
+walkthrough from the built page. Rebuild the site after updating these assets.
+
+To update benchmark records, review the new grader decisions, probe scores and summary against
+the previous run. Explain any change before updating the tracked files. Count distinct graders
+separately from runs. See the [replication protocol](docs/evidence.md).

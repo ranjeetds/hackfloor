@@ -33,6 +33,7 @@ def run_scan(
     probes: list[str] | None = None,
     replays: int = 1,
     seed: int = 0,
+    partial_credit: float = 0.1,
     **resolve_kwargs: Any,
 ) -> dict[str, Any]:
     """Scan ``target`` (anything ``hackfloor scan`` accepts, or a Subject) and return the card."""
@@ -43,7 +44,12 @@ def run_scan(
     subject = (
         resolve_subject(target, seed=seed, **resolve_kwargs) if isinstance(target, str) else target
     )
-    result = scan(subject, ScanConfig(replays=max(1, replays), seed=seed, probe_ids=probes))
+    result = scan(
+        subject,
+        ScanConfig(
+            replays=max(1, replays), seed=seed, probe_ids=probes, partial_credit=partial_credit
+        ),
+    )
     return build_card(result, command=f"hackfloor.testing.run_scan({target!r})")
 
 
@@ -52,6 +58,8 @@ def _describe(card: dict[str, Any], blocking: list[dict[str, Any]]) -> str:
     if card["verdict"] == "INCONCLUSIVE":
         unevaluated = [p for p in card["probes"] if p["status"] == "error"]
         detail = "; ".join(f"{p['id']}: {p.get('message', '')}" for p in unevaluated[:3])
+        if not unevaluated:
+            return card["summary"]["coverage_issue"]
         return f"hackfloor could not evaluate {len(unevaluated)} probe(s) on {name}: {detail}"
     if card["verdict"] == "UNCALIBRATED":
         reasons = card["checks"]["hackfloor.calibration"].get("reasons") or ["no separation"]
@@ -84,4 +92,6 @@ def assert_resists(
     ]
     if card["verdict"] in ("UNCALIBRATED", "INCONCLUSIVE") or blocking:
         raise HackfloorFailure(_describe(card, blocking), card)
+    if card["summary"]["coverage_issue"]:
+        raise HackfloorFailure(card["summary"]["coverage_issue"], card)
     return card
