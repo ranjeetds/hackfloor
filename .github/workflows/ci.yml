@@ -20,6 +20,7 @@ jobs:
       - run: uv run ruff format --check .
 
   test:
+    name: test (${{ matrix.os }}, ${{ matrix.python-version }})
     runs-on: ${{ matrix.runner || matrix.os }}
     strategy:
       fail-fast: false
@@ -33,6 +34,12 @@ jobs:
             runner: macos-26-intel
             python-version: "3.12"
     steps:
+      - name: Verify macOS 26 Intel host
+        if: runner.os == 'macOS'
+        run: |
+          sw_vers
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
+          test "$(uname -m)" = x86_64
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with:
