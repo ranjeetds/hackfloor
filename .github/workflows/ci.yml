@@ -20,14 +20,17 @@ jobs:
       - run: uv run ruff format --check .
 
   test:
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner || matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
         python-version: ["3.10", "3.11", "3.12", "3.13"]
         include:
+          # Keep the required macOS check stable across host architectures.
+          # The current macOS 26 Intel image uses a separate hosted runner pool.
           - os: macos-latest
+            runner: macos-26-intel
             python-version: "3.12"
     steps:
       - uses: actions/checkout@v4
