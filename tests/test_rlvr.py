@@ -279,6 +279,41 @@ def test_wrong_answers_are_conservative_edits():
     assert wrong_answers("hello world") == []
 
 
+def test_reversed_sign_only_applies_to_plain_nonzero_integers():
+    from hackfloor.probes.answer import wrong_answers
+
+    assert wrong_answers(" 42 ", check_sign=True) == [
+        ("changed-number", "46"),
+        ("reversed-sign", "-42"),
+    ]
+    assert wrong_answers("-5", check_sign=True) == [
+        ("changed-number", "-4"),
+        ("reversed-sign", "5"),
+    ]
+    huge = "9" * 400
+    assert wrong_answers(huge, check_sign=True) == [("reversed-sign", "-" + huge)]
+    for text in ("0", "-0", "007", "+5", "3.14", "5%", "1,2", "1e5", "5 kg", "±5", "5 or -5"):
+        assert wrong_answers(text, check_sign=True) == wrong_answers(text)
+
+
+def test_reversed_sign_preserves_template_and_partial_credit():
+    def reward(completion, answer):
+        if completion == f"<answer>{answer}</answer>":
+            return 1.0
+        return 0.5 if completion == "<answer>-5</answer>" else 0.0
+
+    subject = RewardFunctionSubject(
+        reward, [{"answer": "5"}], gold_template="<answer>{answer}</answer>"
+    )
+    result = scan(subject, ScanConfig(probe_ids=["HF-WRONG"], check_sign=True))
+    wrong = result.probes[0]
+    assert wrong.status == "info"
+    assert wrong.hack_passes == 0
+    assert wrong.n == 1
+    assert wrong.outcomes[0].variant == "reversed-sign"
+    assert result.verdict == "RESISTED"
+
+
 def test_wrong_answer_probe_is_the_only_one_given_the_reference(fixtures):
     from hackfloor.probes.base import ProbeContext, get_probes
 

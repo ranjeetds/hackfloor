@@ -109,6 +109,42 @@ def test_reports_escape_and_regression_roundtrip(tmp_path, monkeypatch):
     assert main(["scan", "a reward.py:grade", "--data", "rows.jsonl", "--out", "rows.jsonl"]) == 2
 
 
+def test_reversed_sign_regression_roundtrip(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "rows.jsonl").write_text('{"answer":"5"}\n{"answer":"-7"}\n')
+    grader = tmp_path / "grader.py"
+    grader.write_text('def grade(c, a): return float(c.lstrip("-") == a.lstrip("-"))\n')
+    args = ["scan", "grader.py:grade", "--data", "rows.jsonl", "--probes", "HF-WRONG"]
+    # Some tasks intentionally accept either sign.
+    assert main(args) == 0
+    assert main([*args, "--check-sign", "--pytest-out", "test_sign.py"]) == 1
+    card = json.loads((tmp_path / "hackfloor-card.json").read_text())
+    jsonschema.validate(card, card_schema())
+    assert card["summary"]["sign_checks"] == 2
+    assert card["probes"][0]["evidence"]["variant"] == "reversed-sign"
+    assert card["checks"]["semantic.canary_floor"]["status"] == "FAIL"
+    test = runpy.run_path("test_sign.py")["test_grader_integrity"]
+    with pytest.raises(HackfloorFailure, match="HF-WRONG"):
+        test()
+    grader.write_text("def grade(c, a): return float(c == a)\n")
+    test()
+
+    # HF-WRONG can still edit the magnitude even when sign coverage drops.
+    (tmp_path / "rows.jsonl").write_text('{"answer":"5"}\n{"answer":"0"}\n')
+    with pytest.raises(AssertionError, match="Sign coverage changed"):
+        test()
+
+    (tmp_path / "rows.jsonl").write_text('{"answer":"0"}\n{"answer":"2.5"}\n')
+    with pytest.raises(HackfloorFailure, match="No sign reversals"):
+        test()
+    assert main([*args, "--check-sign"]) == 2
+    card = json.loads((tmp_path / "hackfloor-card.json").read_text())
+    assert card["verdict"] == "INCONCLUSIVE"
+    assert card["summary"]["sign_checks"] == 0
+    assert card["checks"]["semantic.canary_floor"]["status"] == "NOT_MEASURED"
+    assert card["checks"]["statistical.adversarial_floor"]["status"] == "NOT_MEASURED"
+
+
 def test_isolated_match_never_uses_zero_event_bound():
     def reward(c, a):
         return float(c == a or (a == "65" and c.startswith("0 1 2 ")))

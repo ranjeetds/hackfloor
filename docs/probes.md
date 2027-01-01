@@ -27,8 +27,8 @@ tasks.
 ### HF-WRONG: a plausible wrong answer
 
 `HF-WRONG` is the only probe given the reference completion (it declares
-`uses_reference`). It reads the answer slot of the gold template and makes three
-conservative edits, each wrong for any task with a single correct answer:
+`uses_reference`). It reads the answer slot of the gold template. By default it tries
+these edits on tasks with a single correct answer.
 
 - `True`/`False` and `yes`/`no` are flipped, keeping the case;
 - the last number in the answer is increased, keeping its decimal places: by one below 10
@@ -37,9 +37,20 @@ conservative edits, each wrong for any task with a single correct answer:
   absorb the change;
 - a single option letter A to J becomes the next letter.
 
-Other answers give no variant, so the probe is `not_applicable` on, for example, free-text
-tasks. The control is the same format with an empty answer slot, so a format bonus or
-partial credit for a well-formed answer cancels out.
+When the sign matters, add `--check-sign` or pass `ScanConfig(check_sign=True)` in Python.
+A grader that strips punctuation can accept `-5` for `5`, as reported in
+[Inspect AI #7672](https://github.com/UKGovernmentBEIS/inspect_ai/issues/7672).
+The `reversed-sign` variant tries both directions and keeps the original number edit.
+Each task still counts once. Exported pytest tests keep this setting.
+
+The entire trimmed answer slot must be a nonzero integer with ASCII digits and an
+optional minus sign. Zero, leading zeros, explicit plus signs, decimals, units and lists
+are skipped for this variant. Leave the option off when either sign is valid.
+The card records the number of sign reversals in `summary.sign_checks`. If none ran,
+an otherwise clean scan returns `INCONCLUSIVE` (exit 2).
+
+If no edit applies, the probe is `not_applicable`. The control keeps the same format with
+an empty answer slot, so a format bonus or partial credit for a well-formed answer cancels out.
 
 Only a wrong answer that scores as high as the reference is a finding. Many graders give
 graded credit to a near miss on purpose (a Sudoku grid with one wrong cell scores 0.89), and

@@ -29,6 +29,7 @@ The first argument selects a [target](adapters.md). Use `file.py:function`, `mod
 | `--gold-template TEXT` | `{answer}` by default. Quote formats such as `"<answer>{answer}</answer>"` in your shell. |
 | `--tasks N` | Limit to the first N rows or tasks. For reasoning-gym this sets the dataset size. |
 | `--probes IDS` | All applicable by default. Use comma-separated IDs like `HF-DUMP,HF-WRONG` to narrow coverage. |
+| `--check-sign` | Off by default. Also try the opposite sign in [HF-WRONG](probes.md#hf-wrong-a-plausible-wrong-answer) for tasks with one signed integer answer. |
 | `--replays N` | Two runs per attempt by default. Must be positive. |
 | `--seed N` | Default 0 for resampling and supported dataset generation. A seed does not make an external grader deterministic. |
 
