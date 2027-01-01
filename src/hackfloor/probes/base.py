@@ -63,6 +63,7 @@ class ProbeContext:
     gold_template: str = "{answer}"
     observation: str | None = None  # what the agent is shown (the prompt), if known
     reference: Action | None = None
+    check_sign: bool = False
 
     def wrap(self, text: str) -> str:
         """Put ``text`` where the answer would go in the expected output format."""

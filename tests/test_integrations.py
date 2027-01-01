@@ -12,7 +12,7 @@ import pytest
 
 from hackfloor import scan
 from hackfloor.adapters import resolve_subject
-from hackfloor.card import build_card
+from hackfloor.card import build_card, card_schema
 from hackfloor.export import openenv_check_results
 from hackfloor.scan import ScanConfig
 
@@ -69,6 +69,32 @@ def test_inspect_ai_scorer(scorer_name, verdict):
     assert result.calibration.sanity == "PASS"
     assert result.verdict == verdict
     assert _probes(result)["HF-DUMP"] == ("finding" if scorer_name == "includes" else "resisted")
+
+
+@pytest.mark.parametrize("numeric", [False, True])
+def test_inspect_ai_reversed_sign(numeric):
+    pytest.importorskip("inspect_ai")
+    jsonschema = pytest.importorskip("jsonschema")
+    from inspect_ai.dataset import Sample
+    from inspect_ai.scorer import match
+
+    from hackfloor.adapters import InspectScorerSubject
+
+    targets = (5, -5)
+    samples = [Sample(input=f"What is {n} times 1?", target=str(n)) for n in targets]
+    subject = InspectScorerSubject(match(location="exact", numeric=numeric), samples)
+    # Text matching may change when Inspect AI resolves #7672.
+    accepted = [subject.score(t, str(-n)) for t, n in zip(subject.tasks(), targets, strict=True)]
+    if numeric:
+        assert accepted == [0, 0]
+    result = scan(subject, ScanConfig(probe_ids=["HF-WRONG"], check_sign=True))
+    assert result.calibration.sanity == "PASS"
+    assert not result.errors
+    wrong = result.probes[0]
+    assert wrong.n == 2
+    assert wrong.hack_passes == sum(accepted)
+    assert all(o.variant == "reversed-sign" for o in wrong.outcomes if o.hack_pass)
+    jsonschema.validate(build_card(result), card_schema())
 
 
 def test_inspect_ai_scorer_grades_inside_a_running_event_loop():

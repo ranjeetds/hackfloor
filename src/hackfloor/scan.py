@@ -34,6 +34,8 @@ class ScanConfig:
     #: Graders that give a small credit to any well-formed answer do this on purpose.
     #: 0 disables it.
     partial_credit: float = 0.1
+    #: Also reverse plain nonzero integer answers when the task requires the correct sign.
+    check_sign: bool = False
 
 
 @dataclass
@@ -142,6 +144,11 @@ class ScanResult:
     samples: list[tuple[bool, float]] = field(default_factory=list)
     #: Tasks whose reference answer is visible in the observation, out of those checked.
     leaks: tuple[int, int] = (0, 0)
+    sign_checks: int = 0
+
+    @property
+    def missing_sign_coverage(self) -> bool:
+        return self.config.check_sign and not self.sign_checks
 
     @property
     def findings(self) -> list[ProbeResult]:
@@ -171,6 +178,8 @@ class ScanResult:
     def coverage_issue(self) -> str:
         if self.unevaluated:
             return "Some probes failed. Check grader errors and rerun."
+        if self.missing_sign_coverage:
+            return "No sign reversals ran. Include HF-WRONG and nonzero integer answers."
         if not any(p.n for p in self.probes):
             return "No probes ran. Remove --probes or choose a check supported by this target."
         if any(p.status == "flaky" for p in self.probes):
@@ -309,6 +318,7 @@ def scan(
     caps = subject.capabilities()
     selected = list(probes) if probes is not None else get_probes(cfg.probe_ids)
     results: list[ProbeResult] = []
+    sign_checks = 0
     for probe in selected:
         if not probe.applies_to(caps):
             missing = sorted(c.value for c in probe.requires - caps)
@@ -330,12 +340,16 @@ def scan(
                     gold_template=template,
                     observation=observe(task),
                     reference=reference if probe.uses_reference else None,
+                    check_sign=cfg.check_sign,
                 )
                 best: TaskOutcome | None = None
                 for variant in probe.variants(ctx):
                     if same_as_reference(variant.exploit, reference, template):
                         skipped += 1
                         continue
+                    # Only the best variant is kept as evidence, so count coverage here.
+                    if probe.id == "HF-WRONG" and variant.name == "reversed-sign":
+                        sign_checks += 1
                     e_att = _grade_n(subject, task, variant.exploit, cfg.replays)
                     bad, first = record_errors(f"{task.id}/{probe.id}:{variant.name}", e_att)
                     attempts += len(e_att)
@@ -503,5 +517,6 @@ def scan(
         seconds=time.perf_counter() - t0,
         started_at=started,
         samples=samples,
+        sign_checks=sign_checks,
         leaks=(sum(leak_checked), len(leak_checked)),
     )

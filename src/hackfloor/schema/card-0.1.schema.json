@@ -15,7 +15,7 @@
     "subject": {
       "type": "object",
       "required": ["framework", "name"],
-      "properties": {"framework": {"enum": ["rlvr", "task"]}, "name": {"type": "string"}}
+      "properties": {"framework": {"enum": ["rlvr", "task", "inspect_ai"]}, "name": {"type": "string"}}
     },
     "verdict": {"enum": ["VULNERABLE", "WEAK", "RESISTED", "UNCALIBRATED", "INCONCLUSIVE"]},
     "level": {"type": ["integer", "null"], "minimum": 0, "maximum": 3},
@@ -24,6 +24,7 @@
       "required": ["tasks", "probes_run", "findings", "worst_severity"],
       "properties": {
         "tasks": {"type": "integer", "minimum": 1},
+        "sign_checks": {"type": "integer", "minimum": 0},
         "probes_selected": {"type": "integer", "minimum": 0},
         "probes_skipped": {"type": "integer", "minimum": 0},
         "probes_failed": {"type": "integer", "minimum": 0},
@@ -61,6 +62,10 @@
         "properties": {"status": {"enum": ["PASS", "FAIL", "SKIP", "NOT_MEASURED"]}}
       }
     },
-    "method": {"type": "object", "required": ["replays", "alpha", "seed"]}
+    "method": {
+      "type": "object",
+      "required": ["replays", "alpha", "seed"],
+      "properties": {"check_sign": {"type": "boolean"}}
+    }
   }
 }

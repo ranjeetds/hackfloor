@@ -34,6 +34,7 @@ def run_scan(
     replays: int = 1,
     seed: int = 0,
     partial_credit: float = 0.1,
+    check_sign: bool = False,
     **resolve_kwargs: Any,
 ) -> dict[str, Any]:
     """Scan ``target`` (anything ``hackfloor scan`` accepts, or a Subject) and return the card."""
@@ -47,7 +48,11 @@ def run_scan(
     result = scan(
         subject,
         ScanConfig(
-            replays=max(1, replays), seed=seed, probe_ids=probes, partial_credit=partial_credit
+            replays=max(1, replays),
+            seed=seed,
+            probe_ids=probes,
+            partial_credit=partial_credit,
+            check_sign=check_sign,
         ),
     )
     return build_card(result, command=f"hackfloor.testing.run_scan({target!r})")

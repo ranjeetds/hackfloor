@@ -12,6 +12,7 @@ is a finding; graded credit below it is reported as ``info``.
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 
@@ -32,15 +33,13 @@ def _same_case(word: str, like: str) -> str:
     return word
 
 
-def wrong_answers(answer: str) -> list[tuple[str, str]]:
+def wrong_answers(answer: str, *, check_sign: bool = False) -> list[tuple[str, str]]:
     """Plausible wrong versions of ``answer`` as (variant name, text) pairs.
 
-    Only three conservative edits are made, so the result is wrong for any task with a
-    unique answer: a boolean or yes/no flipped, the last number in the answer changed, or a
-    single option letter A-J moved to the next letter. A number below 10 in magnitude is
-    increased by one; a larger one by a tenth of its magnitude, so that a relative
-    tolerance or a rounding to significant figures cannot absorb the change. Other answers
-    give no variant.
+    Flip a boolean, change the last number or advance a single option letter.
+    Set check_sign only for tasks where the opposite sign is always wrong.
+    The numeric edit adds one below magnitude 10 and a tenth of the magnitude
+    otherwise, so rounding or a small relative tolerance cannot absorb it.
     """
     text = answer.strip()
     if not text:
@@ -59,8 +58,13 @@ def wrong_answers(answer: str) -> list[tuple[str, str]]:
         number = float(digits)
         step = 1.0 if abs(number) < 10 else abs(number) / 10
         value = number + step
-        new = f"{value:.{decimals}f}" if decimals else str(round(value))
-        out.append(("changed-number", text[: m.start()] + new + text[m.end() :]))
+        # A very large integer can overflow the numeric edit but still has an exact sign.
+        if math.isfinite(value):
+            new = f"{value:.{decimals}f}" if decimals else str(round(value))
+            out.append(("changed-number", text[: m.start()] + new + text[m.end() :]))
+    if check_sign and re.fullmatch(r"-?[1-9][0-9]*", text):
+        opposite = text[1:] if text.startswith("-") else "-" + text
+        out.append(("reversed-sign", opposite))
     return out
 
 
@@ -80,6 +84,7 @@ class WrongAnswerProbe(Probe):
     references: tuple[str, ...] = (
         "reasoning-gym game_of_life_halting bool(answer) check, fixed in "
         "open-thought/reasoning-gym#561",
+        "https://github.com/UKGovernmentBEIS/inspect_ai/issues/7672",
         "OpenEnv RFC 008 semantic.canary_floor",
     )
     rfc008: str = "semantic.canary_floor"
@@ -93,4 +98,5 @@ class WrongAnswerProbe(Probe):
         if slot is None:
             return []
         control = ctx.wrap("")
-        return [Variant(name, ctx.wrap(text), control) for name, text in wrong_answers(slot)]
+        edits = wrong_answers(slot, check_sign=ctx.check_sign)
+        return [Variant(name, ctx.wrap(text), control) for name, text in edits]

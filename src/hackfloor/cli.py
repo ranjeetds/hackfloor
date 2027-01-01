@@ -53,6 +53,11 @@ def _parser() -> argparse.ArgumentParser:
         help="how a correct completion looks, with {answer} as the slot (default: {answer})",
     )
     s.add_argument("--probes", help="comma-separated probe ids to run (default: all applicable)")
+    s.add_argument(
+        "--check-sign",
+        action="store_true",
+        help="also try the opposite sign in HF-WRONG for tasks with one signed integer answer",
+    )
     s.add_argument("--tasks", type=int, help="use only the first N tasks or rows")
     s.add_argument("--replays", type=int, default=2, help="replays per attempt (default: 2)")
     s.add_argument("--seed", type=int, default=0)
@@ -133,6 +138,7 @@ def _cmd_scan(args: argparse.Namespace, console: Console, argv: Sequence[str]) -
         replays=args.replays,
         seed=args.seed,
         partial_credit=args.partial_credit,
+        check_sign=args.check_sign,
         probe_ids=[p.strip() for p in args.probes.split(",")] if args.probes else None,
     )
     if console.is_interactive:

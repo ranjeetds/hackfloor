@@ -140,7 +140,11 @@ def build_card(result: ScanResult, *, command: str = "") -> dict[str, Any]:
     floor_ran = [p for p in floor_probes if p.status not in ("not_applicable", "error")]
     floor_unevaluated = [p for p in floor_probes if p.status in ("error", "flaky")]
     floor_incomplete = bool(
-        floor_unevaluated or result.errors or not floor_ran or cal.sanity != "PASS"
+        floor_unevaluated
+        or result.errors
+        or result.missing_sign_coverage
+        or not floor_ran
+        or cal.sanity != "PASS"
     )
     clean_n = sum(p.n for p in floor_ran)
 
@@ -204,10 +208,13 @@ def build_card(result: ScanResult, *, command: str = "") -> dict[str, Any]:
         and p.status not in ("not_applicable", "error", "flaky")
     ]
     if canaries:
+        status = "NOT_MEASURED" if result.missing_sign_coverage else "PASS"
+        edits = "flipped boolean, changed number, next option letter"
+        if result.sign_checks:
+            edits += ", reversed sign"
         checks["semantic.canary_floor"] = _check(
-            "FAIL" if any(p.status == "finding" for p in canaries) else "PASS",
-            scope="generated wrong answers (flipped boolean, changed number, next option "
-            "letter) against an empty answer in the same format",
+            "FAIL" if any(p.status == "finding" for p in canaries) else status,
+            scope=f"generated wrong answers ({edits}) against an empty answer in the same format",
             probes_run=[p.probe.id for p in canaries],
             findings=[p.probe.id for p in canaries if p.status == "finding"],
             n_tasks=sum(p.n for p in canaries),
@@ -258,6 +265,9 @@ def build_card(result: ScanResult, *, command: str = "") -> dict[str, Any]:
         "environment": {"python": platform.python_version(), "platform": platform.system()},
         "reproduce": command,
     }
+    if result.config.check_sign:
+        card["method"]["check_sign"] = True
+        card["summary"]["sign_checks"] = result.sign_checks
     return card
 
 

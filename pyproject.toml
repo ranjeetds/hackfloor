@@ -33,7 +33,11 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "jsonschema>=4.21"]
 reasoning-gym = ["reasoning-gym>=0.1.25"]
-verifiers = ["verifiers>=0.4.1,<0.5; python_version >= '3.11'"]
+verifiers = [
+  "verifiers>=0.4.1,<0.5; python_version >= '3.11'",
+  # Verifiers 0.4.1 imports OverlongPromptError, removed in renderers 0.5.
+  "renderers<0.5; python_version >= '3.11'",
+]
 openenv = ["openenv>=0.15"]
 inspect-ai = ["inspect-ai>=0.3.292; python_version >= '3.11'"]
 integrations = ["hackfloor[reasoning-gym,verifiers,openenv,inspect-ai]"]

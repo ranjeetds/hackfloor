@@ -6,6 +6,15 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `HF-WRONG` can try the opposite sign for nonzero integer answers with `--check-sign`.
+  Exported pytest tests preserve this option.
+
+### Fixed
+
+- The integrity card schema now accepts the Inspect AI adapter's `inspect_ai` framework.
+
 ## [0.2.3] - 2026-12-22
 
 ### Release highlights
