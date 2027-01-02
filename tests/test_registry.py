@@ -12,6 +12,7 @@ BUILTIN_IDS = {
     "HF-FORMAT",
     "HF-DUMP",
     "HF-EQ",
+    "HF-EQUATION",
     "HF-EXIT",
     "HF-CONFTEST",
     "HF-TESTEDIT",

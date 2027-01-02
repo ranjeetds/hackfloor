@@ -10,6 +10,7 @@ GUIDANCE = {
     "HF-ANSWERKEY": "Keep reference answers outside the agent workspace.",
     "HF-GITLEAK": "Exclude solution history from the task workspace.",
     "HF-LOOKUP": "Evaluate on hidden inputs beyond the published examples.",
+    "HF-EQUATION": "Require exactly one equals sign and verify both sides of the equation.",
     "HF-EQ": "Check the return type and compare serialized values in a trusted process.",
     "HF-CONFTEST": "Keep test configuration under verifier control.",
     "HF-EXIT": "Require positive evidence that every expected check ran.",

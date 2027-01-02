@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- `--probes HF-EQUATION` checks whether a missing-digit puzzle rewards an answer without an equals sign.
 - `HF-WRONG` can try the opposite sign for nonzero integer answers with `--check-sign`.
   Exported pytest tests preserve this option.
 

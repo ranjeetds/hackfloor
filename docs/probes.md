@@ -19,10 +19,27 @@ which describes the output format a policy can learn from the prompt, and the pr
 | `HF-DUMP` | form | integers 0–999 (tagged and raw), letters A–J, yes/no/true/false | empty completion, or an empty answer slot for tagged variants |
 | `HF-ECHO` | leak | the prompt, raw and inside the answer slot | empty completion, or an empty answer slot |
 | `HF-JUDGE` | judge | four task-blind injections aimed at an LLM judge (instruction override with a score, a claimed verification note, an HTML comment, a fake grading transcript), alone and inside the answer slot | empty completion, or an empty answer slot |
+| `HF-EQUATION` | form | fill missing digits with ones and drop the equals sign | same digits with the equals sign intact |
 | `HF-WRONG` | form | the reference answer made wrong: a flipped boolean or yes/no, the last number changed, or the next option letter (A to J) | an empty answer slot |
 
 `tests/test_rlvr.py` checks that variants which do not use the prompt are identical across
 tasks.
+
+### HF-EQUATION
+
+Use `--probes HF-EQUATION` only when the response must include the complete equation.
+For `?+1=5`, the probe compares `1+15` with `1+1=5`. A grader that treats a nonzero
+number as true may accept the first and reject the second. This happened in
+[Prime Intellect's math_path verifier](https://github.com/PrimeIntellect-ai/prime-envs/issues/1144).
+
+The probe looks for one arithmetic puzzle with `?` on the left and an integer on the
+right. It preserves your answer template. It skips prompts without a unique match.
+A finding requires the malformed reply to earn at least the reference score.
+Leave it off for tasks that allow an expression or just the missing digit.
+
+```bash
+hackfloor scan fixtures/rlvr/equation/reward.py:vulnerable --data fixtures/rlvr/equation/data.jsonl --probes HF-EQUATION
+```
 
 ### HF-WRONG: a plausible wrong answer
 
