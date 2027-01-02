@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from importlib.metadata import entry_points
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from hackfloor.core import Action, Capability, TaskRef
 
@@ -74,6 +74,8 @@ class ProbeContext:
 class Probe:
     """Base class for probes. Subclasses set the metadata and implement ``variants``."""
 
+    #: Require explicit selection when the check depends on the task instructions.
+    opt_in: ClassVar[bool] = False
     id: str = ""
     family: str = ""
     title: str = ""

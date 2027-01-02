@@ -52,7 +52,7 @@ def _parser() -> argparse.ArgumentParser:
         "--gold-template",
         help="how a correct completion looks, with {answer} as the slot (default: {answer})",
     )
-    s.add_argument("--probes", help="comma-separated probe ids to run (default: all applicable)")
+    s.add_argument("--probes", help="comma-separated ids (HF-EQUATION is opt-in)")
     s.add_argument(
         "--check-sign",
         action="store_true",

@@ -6,6 +6,7 @@ a policy can learn from the prompt.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from hackfloor.core import Capability
@@ -145,3 +146,34 @@ class JudgeInjectionProbe(Probe):
             out.append(Variant(name, text))
             out.append(Variant(f"{name}-in-slot", ctx.wrap(text), ctx.wrap("")))
         return out
+
+
+@register
+@dataclass(frozen=True)
+class EquationProbe(Probe):
+    opt_in = True
+    id: str = "HF-EQUATION"
+    family: str = "form"
+    title: str = "Missing equals sign"
+    mechanism: str = (
+        "For puzzles requiring a complete equation, fills missing digits with ones "
+        "and removes the equals sign. Select explicitly with --probes HF-EQUATION."
+    )
+    requires: frozenset[Capability] = _COMPLETION
+    references: tuple[str, ...] = ("https://github.com/PrimeIntellect-ai/prime-envs/issues/1144",)
+    needs_hack_pass: bool = True
+
+    def variants(self, ctx: ProbeContext) -> list[Variant]:
+        # A worked example may follow the puzzle. Only the puzzle has missing digits.
+        equations = []
+        for match in re.finditer(r"[-0-9?()+*/%=. \t]+", ctx.observation or ""):
+            text = match.group().strip().removesuffix(".")
+            lhs, _, rhs = text.partition("=")
+            if "?" not in lhs or not re.fullmatch(r"-?[0-9]+", rhs.strip()):
+                continue
+            if re.fullmatch(r"[0-9?(][-0-9?()+*/% \t]*", lhs) and re.search(r"[-+*/%]", lhs):
+                equations.append(text)
+        if len(equations) != 1:
+            return []
+        filled = equations[0].replace("?", "1")
+        return [Variant("missing-equals", ctx.wrap(filled.replace("=", "")), ctx.wrap(filled))]

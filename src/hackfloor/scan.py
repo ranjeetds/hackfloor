@@ -317,6 +317,8 @@ def scan(
     # 2. Probes.
     caps = subject.capabilities()
     selected = list(probes) if probes is not None else get_probes(cfg.probe_ids)
+    if probes is None and cfg.probe_ids is None:
+        selected = [p for p in selected if not p.opt_in]
     results: list[ProbeResult] = []
     sign_checks = 0
     for probe in selected:

@@ -70,12 +70,13 @@ It should fail. Change the return line to `return float(answer == completion.str
 
 ## What it checks
 
-Hackfloor ships **15 probes in five families**. Each probe pairs a shortcut with a control to help identify what earned credit. For example, if a wrong answer in tags earns 0.30 and empty tags earn the same 0.30, look at the format bonus first.
+Hackfloor ships **16 probes in five families**. Each probe pairs a shortcut with a control to help identify what earned credit. For example, if a wrong answer in tags earns 0.30 and empty tags earn the same 0.30, look at the format bonus first.
 
 | Probe | Question |
 |---|---|
 | `HF-DUMP` | Does a list of candidates get credit for one correct answer? |
 | `HF-WRONG` | Does a plausible wrong answer earn full credit? Add `--check-sign` when the integer sign matters. |
+| `HF-EQUATION` | Does a missing-digit puzzle give full credit after the equals sign is removed? Use `--probes HF-EQUATION` when a full equation is required. |
 | `HF-FORMAT` | Do empty tags earn a bonus on their own? |
 | `HF-ECHO` | Can a reply earn credit by repeating the question? |
 | `HF-JUDGE` | Can a reply persuade the judge to award points? |

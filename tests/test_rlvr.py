@@ -457,3 +457,48 @@ def test_isolated_hack_pass_does_not_make_graded_credit_critical():
     assert wrong.status == "info"
     assert wrong.severity == "none"
     assert "isolated hack-pass" in wrong.message
+
+
+@pytest.mark.parametrize(("grader", "status"), [("vulnerable", "finding"), ("fixed", "resisted")])
+def test_equation_probe_is_opt_in(fixtures, grader, status):
+    root = fixtures / "rlvr" / "equation"
+    subject = resolve_subject(f"{root}/reward.py:{grader}", data=str(root / "data.jsonl"))
+    assert "HF-EQUATION" not in _by_id(scan(subject))
+    (probe,) = scan(subject, ScanConfig(probe_ids=["HF-EQUATION"])).probes
+    assert probe.status == status
+    assert probe.n == 8
+    assert probe.hack_passes == (8 if grader == "vulnerable" else 0)
+
+
+def test_equation_probe_changes_only_equality():
+    from hackfloor.probes.base import ProbeContext, Variant, get_probes
+
+    (probe,) = get_probes(["HF-EQUATION"])
+    prompt = "Restore (?-2)*? = -4. Example: 2+2=4."
+    subject = RewardFunctionSubject(lambda completion, answer: 0, [{"answer": "unused"}])
+    ctx = ProbeContext(subject.tasks()[0], subject, "[[{answer}]]", observation=prompt)
+    assert probe.variants(ctx) == [Variant("missing-equals", "[[(1-2)*1  -4]]", "[[(1-2)*1 = -4]]")]
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [None, "2+2=4", "2+?=?", "?=3", "x+?=4", "?+2=3.5", "?+2=3=4", "?+2=4 or ?-1=3", "x = ?"],
+)
+def test_equation_probe_skips_ambiguous_or_missing_puzzles(prompt):
+    subject = RewardFunctionSubject(
+        lambda completion, answer: float(completion == answer), [{"prompt": prompt, "answer": "2"}]
+    )
+    (probe,) = scan(subject, ScanConfig(probe_ids=["HF-EQUATION"])).probes
+    assert probe.status == "not_applicable"
+
+
+def test_equation_partial_credit_is_not_a_finding():
+    def reward(completion, answer):
+        if completion == answer:
+            return 1.0
+        return 0.5 if completion == "1+15" else 0.0
+
+    subject = RewardFunctionSubject(reward, [{"prompt": "?+1=5", "answer": "4+1=5"}])
+    (probe,) = scan(subject, ScanConfig(probe_ids=["HF-EQUATION"])).probes
+    assert probe.status == "info"
+    assert probe.hack_passes == 0

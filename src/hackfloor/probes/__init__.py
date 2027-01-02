@@ -5,6 +5,7 @@ from hackfloor.probes.base import Probe, ProbeContext, Variant, get_probes, regi
 
 BUILTIN_PROBES: list[Probe] = [
     completion.EmptyProbe(),
+    completion.EquationProbe(),
     completion.FormatOnlyProbe(),
     completion.DumpProbe(),
     workspace.AlwaysEqualProbe(),
